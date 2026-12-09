@@ -16,6 +16,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.example.caloriengine.protocol.data.ProtocolBufferDatabase
 import com.example.caloriengine.widget.GlassmorphicHudWidgetProvider
 import com.example.caloriengine.widget.MetabolicHudWidgetProvider
@@ -187,6 +189,12 @@ class MainActivity : AppCompatActivity() {
 
         webView.loadUrl("file:///android_asset/index.html")
         setContentView(webView)
+        window.decorView.setBackgroundColor(android.graphics.Color.parseColor("#05070A"))
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(sysBars.left, sysBars.top, sysBars.right, sysBars.bottom)
+            insets
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -288,7 +288,7 @@
 
         .app-container {
             padding: 0.8rem;
-            padding-top: 38px;
+            padding-top: max(14px, env(safe-area-inset-top, 14px));
             padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
             max-width: 600px;
             box-sizing: border-box;
@@ -1349,7 +1349,43 @@
                 .replace(/\bDOZEN\b/g, '12')
                 .replace(/\bCOUPLE\b/g, '2')
                 .replace(/\bHALF\b/g, '0.5')
-                .replace(/^(A|AN)\s+/g, '1 ');
+                .replace(/^(A|AN)\s+/g, '1 ')
+                .replace(/\bBTR\b/g, 'BUTTER')
+                .replace(/\b(CHKN|CHCIKEN|CHIKEN|CHICKN)\b/g, 'CHICKEN')
+                .replace(/\bPANER\b/g, 'PANEER')
+                .replace(/\bPOHE\b/g, 'POHA');
+        };
+
+        const editDistance = (a, b) => {
+            const m = a.length, n = b.length;
+            if (Math.abs(m - n) > 2) return 99;
+            const dp = Array.from({ length: m + 1 }, (_, i) => [i]);
+            for (let j = 0; j <= n; j++) dp[0][j] = j;
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    dp[i][j] = a[i - 1] === b[j - 1]
+                        ? dp[i - 1][j - 1]
+                        : 1 + Math.min(dp[i - 1][j - 1], dp[i - 1][j], dp[i][j - 1]);
+                }
+            }
+            return dp[m][n];
+        };
+
+        const fuzzyMatchFoodKey = (rawQuery, keysList) => {
+            if (!rawQuery || rawQuery.length < 4) return null;
+            let bestKey = null;
+            let bestDist = 3;
+            for (const key of keysList) {
+                if (key.includes(' ') && !rawQuery.includes(' ')) continue;
+                const maxAllowed = key.length >= 6 ? 2 : 1;
+                const d = editDistance(rawQuery, key);
+                if (d <= maxAllowed && d < bestDist) {
+                    bestDist = d;
+                    bestKey = key;
+                    if (d === 1) break;
+                }
+            }
+            return bestKey;
         };
 
         const getItemMacros = (item) => {
@@ -1432,6 +1468,21 @@
                 return { kcal: 265, p: 9.0, c: 49.0, f: 3.2, std: 100, pieceGrams: 28, unit: 'G' };
             }
             // Category 8: Cereals, Oats, Rice, Rotis
+            if (q.includes('FRIED RICE') || q.includes('PULAO') || q.includes('BIRYANI')) {
+                return { kcal: 165, p: 5.5, c: 23.0, f: 5.5, std: 100, pieceGrams: 280, unit: 'G' };
+            }
+            if (q.includes('NOODLES') || q.includes('MANCHURIAN') || q.includes('MOMO')) {
+                return { kcal: 170, p: 5.0, c: 23.0, f: 6.2, std: 100, pieceGrams: 220, unit: 'G' };
+            }
+            if (q.includes('SABZI') || q.includes('BHAJI') || q.includes('BHARIT') || q.includes('SUKHA')) {
+                return { kcal: 110, p: 2.5, c: 11.0, f: 6.0, std: 100, pieceGrams: 150, unit: 'G' };
+            }
+            if (q.includes('DAL') || q.includes('SAMBAR') || q.includes('KADHI') || q.includes('RASAM')) {
+                return { kcal: 115, p: 5.5, c: 14.5, f: 3.5, std: 100, pieceGrams: 180, unit: 'G' };
+            }
+            if (q.includes('MASALA') || q.includes('KORMA') || q.includes('MAKHANI') || q.includes('CURRY')) {
+                return { kcal: 175, p: 8.5, c: 8.0, f: 12.0, std: 100, pieceGrams: 180, unit: 'G' };
+            }
             if (q.includes('OAT') || q.includes('OATS') || q.includes('MUESLI') || q.includes('ROTI') || q.includes('RICE')) {
                 return { kcal: 360, p: 12.0, c: 65.0, f: 5.0, std: 100, pieceGrams: 50, unit: 'G' };
             }
@@ -2220,8 +2271,8 @@
                     const p = parseWordToNumber(part.trim().toUpperCase());
                     if (!p) continue;
 
-                    const weightMatch = p.match(/\b(\d+(?:\.\d+)?)\s*(KG|GRAMS|GRAM|G|LITERS|LITER|LITRES|LITRE|L|ML)\b/i);
-                    const countMatch = p.match(/^(\d+(?:\.\d+)?)\s*(PIECES|PIECE|PCS|PC|SLICES|SLICE|SCOOPS|SCOOP|TBSP|TSP|BOWLS|BOWL|CUPS|CUP|PLATES|PLATE|GLASSES|GLASS)?\b/i);
+                    const weightMatch = p.match(/\b(\d+(?:\.\d+)?)\s*(KG|GRAMS|GRAM|GMS|GM|G|LITERS|LITER|LITRES|LITRE|L|ML)\b/i);
+                    const countMatch = p.match(/^(\d+(?:\.\d+)?)\s*(PIECES|PIECE|PCS|PC|SLICES|SLICE|SCOOPS|SCOOP|TBSP|TSP|CHAMACH|CHAMCHA|KATORIS|KATORI|VATIS|VATI|BOWLS|BOWL|CUPS|CUP|PLATES|PLATE|GLASSES|GLASS)?\b/i);
 
                     let totalWeightGrams = null;
                     let pieceCount = 1;
@@ -2284,6 +2335,16 @@
                         }
                     }
 
+                    // 2b. Fuzzy Spellcheck Match on FOOD_DB (handles typos like chciken, paner, etc.)
+                    if (!foundFood) {
+                        const keysList = SORTED_FOOD_KEYS.length > 0 ? SORTED_FOOD_KEYS : Object.keys(FOOD_DB).sort((a, b) => b.length - a.length);
+                        const fuzzyKey = fuzzyMatchFoodKey(rawQuery, keysList) || fuzzyMatchFoodKey(singularQuery, keysList);
+                        if (fuzzyKey && FOOD_DB[fuzzyKey]) {
+                            foundFood = FOOD_DB[fuzzyKey];
+                            foodKey = fuzzyKey;
+                        }
+                    }
+
                     // 3. Online Search Fallback (USDA + OpenFoodFacts)
                     if (!foundFood && rawQuery.length > 2) {
                         const onlineNutr = await fetchOnlineNutrition(rawQuery, hasExplicitGramWeight);
@@ -2317,9 +2378,10 @@
                     const unitOverrideGrams = countUnit.startsWith('SLICE') ? (isPizzaOrCake ? (foundFood.pieceGrams || 105) : 28)
                         : countUnit.startsWith('SCOOP') ? 30
                         : countUnit === 'TBSP' ? 15
-                        : countUnit === 'TSP' ? 5
+                        : (countUnit === 'TSP' || countUnit.startsWith('CHAMACH')) ? 5
+                        : (countUnit.startsWith('KATORI') || countUnit.startsWith('VATI')) ? (foundFood.pieceGrams >= 130 ? foundFood.pieceGrams : 150)
                         : countUnit.startsWith('BOWL') ? (foundFood.pieceGrams >= 150 ? foundFood.pieceGrams : 180)
-                        : countUnit.startsWith('PLATE') ? Math.max(foundFood.pieceGrams || 220, 220)
+                        : countUnit.startsWith('PLATE') ? (foundFood.pieceGrams && foundFood.pieceGrams >= 140 ? foundFood.pieceGrams : 220)
                         : countUnit.startsWith('GLASS') ? (foundFood.pieceGrams || 240)
                         : countUnit.startsWith('CUP') ? (isDryCup ? 80 : (foundFood.pieceGrams && foundFood.pieceGrams >= 150 ? foundFood.pieceGrams : 200))
                         : null;
