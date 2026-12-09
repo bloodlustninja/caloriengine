@@ -1,9 +1,12 @@
 package com.example.caloriengine
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.util.Log
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
@@ -11,13 +14,38 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import com.example.caloriengine.protocol.data.ProtocolBufferDatabase
+import com.example.caloriengine.widget.GlassmorphicHudWidgetProvider
 import com.example.caloriengine.widget.MetabolicHudWidgetProvider
 import com.example.caloriengine.widget.QuickAddWidgetProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private var cachedFoodDbJson: String? = null
+
+    private val voiceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val spokenText = matches?.firstOrNull()?.trim()
+            if (!spokenText.isNullOrEmpty() && ::webView.isInitialized) {
+                webView.evaluateJavascript(
+                    "if(window.onNativeVoiceResult){ window.onNativeVoiceResult(${JSONObject.quote(spokenText)}); }",
+                    null
+                )
+            }
+        }
+    }
 
     inner class WebAppInterface(private val context: Context) {
         @JavascriptInterface
@@ -26,6 +54,7 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putString("cyber_theme", theme).apply()
             QuickAddWidgetProvider.triggerWidgetUpdate(context)
             MetabolicHudWidgetProvider.triggerWidgetUpdate(context)
+            GlassmorphicHudWidgetProvider.triggerWidgetUpdate(context)
         }
 
         @JavascriptInterface
@@ -34,6 +63,7 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putString("cyber_goal", goal).apply()
             QuickAddWidgetProvider.triggerWidgetUpdate(context)
             MetabolicHudWidgetProvider.triggerWidgetUpdate(context)
+            GlassmorphicHudWidgetProvider.triggerWidgetUpdate(context)
         }
 
         @JavascriptInterface
@@ -42,6 +72,7 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putInt("cyber_target", target).apply()
             QuickAddWidgetProvider.triggerWidgetUpdate(context)
             MetabolicHudWidgetProvider.triggerWidgetUpdate(context)
+            GlassmorphicHudWidgetProvider.triggerWidgetUpdate(context)
         }
 
         @JavascriptInterface
@@ -53,6 +84,66 @@ class MainActivity : AppCompatActivity() {
                 .apply()
             QuickAddWidgetProvider.triggerWidgetUpdate(context)
             MetabolicHudWidgetProvider.triggerWidgetUpdate(context)
+            GlassmorphicHudWidgetProvider.triggerWidgetUpdate(context)
+        }
+
+        @JavascriptInterface
+        fun getFoodDbJson(): String {
+            return cachedFoodDbJson ?: try {
+                assets.open("food_db.json").bufferedReader().use { it.readText() }.also {
+                    cachedFoodDbJson = it
+                }
+            } catch (_: Exception) {
+                "{}"
+            }
+        }
+
+        @JavascriptInterface
+        fun getStashedProtocolsJson(): String {
+            return try {
+                val db = ProtocolBufferDatabase.getInstance(context)
+                val list = runBlocking(Dispatchers.IO) { db.getAllActiveStashedProtocols() }
+                val arr = JSONArray()
+                for (item in list) {
+                    arr.put(JSONObject().apply {
+                        put("id", item.id)
+                        put("title", item.title)
+                        put("sourceUrl", item.sourceUrl)
+                        put("targetSplit", item.targetSplit)
+                        put("formNotes", item.formNotes)
+                    })
+                }
+                arr.toString()
+            } catch (_: Exception) {
+                "[]"
+            }
+        }
+
+        @JavascriptInterface
+        fun consumeStashedProtocol(id: Long) {
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    ProtocolBufferDatabase.getInstance(context).markAsInactive(id)
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun startVoiceLog() {
+            runOnUiThread {
+                try {
+                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_PROMPT, "SPEAK FOOD OR COMMAND...")
+                    }
+                    voiceLauncher.launch(intent)
+                } catch (_: Exception) {
+                    webView.evaluateJavascript(
+                        "if(window.onNativeVoiceError){ window.onNativeVoiceError('VOICE_UNAVAILABLE'); }",
+                        null
+                    )
+                }
+            }
         }
     }
 
@@ -63,16 +154,17 @@ class MainActivity : AppCompatActivity() {
         // Hide ActionBar for immersive Cyberpunk feel
         supportActionBar?.hide()
 
-        // Enable WebView debugging via Chrome DevTools
-        WebView.setWebContentsDebuggingEnabled(true)
+        // Enable WebView debugging only in debuggable builds
+        val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        WebView.setWebContentsDebuggingEnabled(isDebuggable)
 
         webView = WebView(this)
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            allowFileAccess = true
-            allowContentAccess = true
-            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
 
         webView.addJavascriptInterface(WebAppInterface(this), "AndroidHost")
@@ -104,6 +196,11 @@ class MainActivity : AppCompatActivity() {
         checkQuickLogIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        syncQuickLogFromPrefs()
+    }
+
     private fun syncQuickLogFromPrefs() {
         val prefs = getSharedPreferences("cyber_storage", Context.MODE_PRIVATE)
         val consumed = prefs.getInt("cyber_consumed", -1)
@@ -119,11 +216,14 @@ class MainActivity : AppCompatActivity() {
             webView.evaluateJavascript("localStorage.setItem('cyber_target', '$target');", null)
         }
         if (!units.isNullOrEmpty()) {
-            val escapedUnits = units.replace("'", "\\'")
-            webView.evaluateJavascript("localStorage.setItem('cyber_units', '$escapedUnits');", null)
+            val quotedUnits = JSONObject.quote(units)
+            webView.evaluateJavascript("localStorage.setItem('cyber_units', $quotedUnits);", null)
         }
-        webView.evaluateJavascript("localStorage.setItem('cyber_theme', '$theme');", null)
-        webView.evaluateJavascript("localStorage.setItem('cyber_goal', '$goal');", null)
+        webView.evaluateJavascript("localStorage.setItem('cyber_theme', ${JSONObject.quote(theme)});", null)
+        webView.evaluateJavascript("localStorage.setItem('cyber_goal', ${JSONObject.quote(goal)});", null)
+
+        // Real-time synchronization call to React state
+        webView.evaluateJavascript("if(window.syncFromNativeStorage){ window.syncFromNativeStorage(); }", null)
     }
 
     private fun checkQuickLogIntent(intent: Intent?) {
@@ -131,7 +231,7 @@ class MainActivity : AppCompatActivity() {
         if (!mealExtra.isNullOrEmpty()) {
             Log.d("QuickAddWidget", "Quick log triggered for: $mealExtra")
             webView.postDelayed({
-                webView.evaluateJavascript("if(window.triggerQuickLog){ window.triggerQuickLog('$mealExtra'); }", null)
+                webView.evaluateJavascript("if(window.triggerQuickLog){ window.triggerQuickLog(${JSONObject.quote(mealExtra)}); }", null)
             }, 300)
             intent.removeExtra("QUICK_LOG_MEAL")
         }

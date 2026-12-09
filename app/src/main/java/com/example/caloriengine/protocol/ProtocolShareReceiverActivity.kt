@@ -50,7 +50,8 @@ import kotlinx.coroutines.launch
 
 data class CaptureMovementEntry(
     var name: String,
-    var cueNotes: String = ""
+    var cueNotes: String = "",
+    val id: Long = java.util.UUID.randomUUID().mostSignificantBits
 )
 
 class ProtocolShareReceiverActivity : ComponentActivity() {
@@ -252,9 +253,9 @@ fun QuickCaptureDialog(
                     .height((minOf(movements.size, 3) * 115).dp.coerceIn(115.dp, 280.dp)),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                itemsIndexed(movements) { index, entry ->
-                    var nameText by remember(entry) { mutableStateOf(entry.name) }
-                    var notesText by remember(entry) { mutableStateOf(entry.cueNotes) }
+                itemsIndexed(movements, key = { _, item -> item.id }) { index, entry ->
+                    var nameText by remember(entry.id) { mutableStateOf(entry.name) }
+                    var notesText by remember(entry.id) { mutableStateOf(entry.cueNotes) }
 
                     Column(
                         modifier = Modifier

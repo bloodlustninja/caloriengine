@@ -4,10 +4,12 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class ProtocolBufferDatabase private constructor(context: Context) : SQLiteOpenHelper(
@@ -43,7 +45,9 @@ class ProtocolBufferDatabase private constructor(context: Context) : SQLiteOpenH
     val stashedCount: StateFlow<Int> = _stashedCount.asStateFlow()
 
     init {
-        refreshCount()
+        kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            refreshCount()
+        }
     }
 
     override fun onCreate(db: SQLiteDatabase) {

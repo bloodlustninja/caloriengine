@@ -132,6 +132,7 @@ class ProtocolViewModel(application: Application) : AndroidViewModel(application
                 sourceUrl = stashed.sourceUrl.ifBlank { null },
                 formNotes = stashed.formNotes.ifBlank { null }
             )
+            saveInjectedExerciseForDay(_uiState.value.selectedDayIndex, newExercise)
             _uiState.update { state ->
                 val updatedChecklist = state.todayChecklist + newExercise
                 val updatedStashed = state.stashedProtocols.filter { it.id != stashed.id }
@@ -146,6 +147,7 @@ class ProtocolViewModel(application: Application) : AndroidViewModel(application
     fun onInjectAllStashedProtocols() {
         viewModelScope.launch {
             val pending = _uiState.value.stashedProtocols
+            val dayIdx = _uiState.value.selectedDayIndex
             val newExercises = pending.map { stashed ->
                 bufferRepository.consumeStashedProtocol(stashed.id)
                 ProtocolExercise(
@@ -155,7 +157,7 @@ class ProtocolViewModel(application: Application) : AndroidViewModel(application
                     isDone = false,
                     sourceUrl = stashed.sourceUrl.ifBlank { null },
                     formNotes = stashed.formNotes.ifBlank { null }
-                )
+                ).also { saveInjectedExerciseForDay(dayIdx, it) }
             }
             _uiState.update { state ->
                 state.copy(
@@ -218,13 +220,52 @@ class ProtocolViewModel(application: Application) : AndroidViewModel(application
 
         val todayStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
         val isTodayExecuted = prefs.getBoolean("protocol_executed_$todayStr", false)
+        val injectedForDay = loadInjectedExercisesForDay(_uiState.value.selectedDayIndex)
 
         _uiState.update { 
             it.copy(
-                todayChecklist = exercises,
+                todayChecklist = exercises + injectedForDay,
                 isCompleted = isTodayExecuted
             )
         }
+    }
+
+    private fun saveInjectedExerciseForDay(dayIndex: Int, exercise: ProtocolExercise) {
+        val key = "injected_day_$dayIndex"
+        val existingStr = prefs.getString(key, "[]") ?: "[]"
+        val arr = try { org.json.JSONArray(existingStr) } catch (_: Exception) { org.json.JSONArray() }
+        val obj = org.json.JSONObject().apply {
+            put("id", exercise.id)
+            put("name", exercise.name)
+            put("setsReps", exercise.setsReps)
+            put("sourceUrl", exercise.sourceUrl ?: "")
+            put("formNotes", exercise.formNotes ?: "")
+        }
+        arr.put(obj)
+        prefs.edit().putString(key, arr.toString()).apply()
+    }
+
+    private fun loadInjectedExercisesForDay(dayIndex: Int): List<ProtocolExercise> {
+        val key = "injected_day_$dayIndex"
+        val existingStr = prefs.getString(key, "[]") ?: "[]"
+        val list = mutableListOf<ProtocolExercise>()
+        try {
+            val arr = org.json.JSONArray(existingStr)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    ProtocolExercise(
+                        id = obj.getString("id"),
+                        name = obj.getString("name"),
+                        setsReps = obj.getString("setsReps"),
+                        isDone = false,
+                        sourceUrl = obj.optString("sourceUrl", "").ifBlank { null },
+                        formNotes = obj.optString("formNotes", "").ifBlank { null }
+                    )
+                )
+            }
+        } catch (_: Exception) {}
+        return list
     }
 
     private fun loadWeeklySplit(): Map<Int, SplitType> {

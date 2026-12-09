@@ -76,6 +76,19 @@
                 android:resource="@xml/widget_metabolic_hud_info" />
         </receiver>
 
+        <!-- Nothing OS Glassmorphic Telemetry HUD Widget (2x2) -->
+        <receiver
+            android:name=".widget.GlassmorphicHudWidgetProvider"
+            android:exported="true"
+            android:label="Nothing Glassmorphic HUD (2x2)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_glassmorphic_hud_info" />
+        </receiver>
+
     </application>
 
 </manifest>

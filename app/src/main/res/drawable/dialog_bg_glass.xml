@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base Tint: Smoked Translucent Charcoal (#CC161412) -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <solid android:color="#CC161412" />
+        </shape>
+    </item>
+
+    <!-- Glass Sheen Overlay & Specular Rim -->
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient
+                android:angle="270"
+                android:startColor="#12FFFFFF"
+                android:centerColor="#00FFFFFF"
+                android:endColor="#08FFFFFF" />
+            <stroke
+                android:width="1dp"
+                android:color="#24FFFFFF" />
+        </shape>
+    </item>
+</layer-list>
