@@ -774,6 +774,8 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             const [customSplitName, setCustomSplitName] = useState('');
             const [imageError, setImageError] = useState(false);
             const [showThemeModal, setShowThemeModal] = useState(false);
+            const [showCalibrate, setShowCalibrate] = useState(false);
+            const [showHeatmap, setShowHeatmap] = useState(false);
             const [showBackupModal, setShowBackupModal] = useState(false);
             const [backupText, setBackupText] = useState('');
             const [backupMsg, setBackupMsg] = useState('');
@@ -1057,6 +1059,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             const executeProtocol = () => {
                 if (isProtocolExecuted) return;
                 const splitBurn = getSplitBurn(activeSplit);
+                setShowHeatmap(true);
                 const todayStr = new Date().toLocaleDateString();
                 const todayKey = getLocalDateKey(new Date());
                 const muscleCounts = {};
@@ -1514,71 +1517,41 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
 
                     {currentPage === 'PROTOCOL' ? (
                         <>
-                            <CyberPanel title="RECOVERY_NODE" unit="HUB_01">
+                            <div className="quiet-strip" style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingTop: '2px' }}>
                                 <div
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '12px',
-                                        padding: '8px',
-                                        border: '1px solid var(--border)',
-                                        background: 'var(--surface)',
-                                        borderRadius: '8px'
-                                    }}
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={cycleQuote}
+                                    style={{ width: '44px', height: '44px', flexShrink: 0, cursor: 'pointer', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border)' }}
                                 >
-                                    <div
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() => setIsBonfireExpanded(prev => !prev)}
-                                        style={{ position: 'relative', width: '74px', height: '74px', flexShrink: 0, cursor: 'pointer', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-bright)' }}
-                                    >
+                                    {!imageError ? (
                                         <img
                                             src="cyberpunk_bonfire.gif"
                                             alt="Bonfire"
+                                            onError={() => setImageError(true)}
                                             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                                         />
-                                        <div style={{ position: 'absolute', bottom: '2px', right: '2px', fontSize: '0.45rem', background: 'rgba(0,0,0,0.8)', color: 'var(--primary)', padding: '1px 4px', borderRadius: '2px' }}>
-                                            {isBonfireExpanded ? '▴' : '▾'}
-                                        </div>
+                                    ) : (
+                                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>🔥</div>
+                                    )}
+                                </div>
+                                <div
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={cycleQuote}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') cycleQuote(); }}
+                                    style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}
+                                >
+                                    <div style={{ fontSize: '0.58rem', color: 'var(--primary-dim)', lineHeight: '1.3', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                                        "{currentQuote.text}"
                                     </div>
-                                    <div
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={cycleQuote}
-                                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') cycleQuote(); }}
-                                        style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}
-                                    >
-                                        <div style={{ fontSize: '0.52rem', color: 'var(--primary-dim)', marginBottom: '3px', letterSpacing: '0.8px' }}>
-                                            &gt; TACTICAL_TRANSMISSION // TAP TO CYCLE
-                                        </div>
-                                        <div style={{ fontSize: '0.66rem', color: 'var(--primary)', lineHeight: '1.35', fontWeight: 'bold' }}>
-                                            "{currentQuote.text}"
-                                        </div>
-                                        <div style={{ fontSize: '0.54rem', color: 'var(--warning)', marginTop: '4px' }}>
-                                            — {currentQuote.author}
-                                        </div>
+                                    <div style={{ fontSize: '0.48rem', color: 'var(--warning)', marginTop: '2px', opacity: 0.85 }}>
+                                        HUB_01 // {currentQuote.author}
                                     </div>
                                 </div>
-                                <div className="bonfire-drawer" style={{ maxHeight: isBonfireExpanded ? '220px' : '0px', opacity: isBonfireExpanded ? 1 : 0, marginTop: isBonfireExpanded ? '10px' : '0px' }}>
-                                    <div className="bonfire-container">
-                                        {!imageError ? (
-                                            <img
-                                                src="cyberpunk_bonfire.gif"
-                                                alt="Cyberpunk Bonfire"
-                                                className="bonfire-gif"
-                                                onError={() => setImageError(true)}
-                                            />
-                                        ) : (
-                                            <div className="bonfire-art">🔥⚔️</div>
-                                        )}
-                                        <div style={{ position: 'absolute', bottom: '6px', left: '8px', fontSize: '0.55rem', color: '#00FF66', background: 'rgba(5,6,7,0.9)', padding: '3px 8px', border: '1px solid #00FF66' }}>
-                                            OPERATIVE_RESTING // BONFIRE_ACTIVE
-                                        </div>
-                                    </div>
-                                </div>
-                            </CyberPanel>
+                            </div>
 
-                            <CyberPanel title="7-DAY SPLIT ASSIGNMENT // SELECT DAY" unit="SPLIT_02">
+                            <div className="quiet-strip">
                                 {(() => {
                                     const weekStart = getWeekStartDate(new Date());
                                     const weeklyStreak = computeWeeklyStreak(protocolHistory);
@@ -1594,15 +1567,15 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                     }).length;
                                     return (
                                         <>
-                                            <div className="streak-bar">
-                                                <div style={{ color: weeklyStreak > 0 ? 'var(--warning)' : 'var(--primary-dim)', fontWeight: 'bold', letterSpacing: '0.6px' }}>
-                                                    {weeklyStreak > 0 ? `🔥 ${weeklyStreak} WK STREAK` : '⚡ START STREAK TODAY'}
-                                                </div>
-                                                <div style={{ color: 'var(--primary)', fontWeight: 'bold' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.54rem', marginBottom: '6px', padding: '0 2px' }}>
+                                                <span style={{ color: weeklyStreak > 0 ? 'var(--warning)' : 'var(--primary-dim)', fontWeight: 'bold' }}>
+                                                    {weeklyStreak > 0 ? `🔥 ${weeklyStreak} WK STREAK` : '⚡ 7-DAY SPLIT'}
+                                                </span>
+                                                <span style={{ color: 'var(--primary-dim)' }}>
                                                     THIS WEEK: {weekDoneCount}/{plannedCount}
-                                                </div>
+                                                </span>
                                             </div>
-                                            <div className="split-strip">
+                                            <div className="split-strip" style={{ marginTop: 0 }}>
                                                 {dayNames.map((day, idx) => {
                                                     const isToday = idx === todayIdx;
                                                     const isSelected = idx === selectedDayIdx;
@@ -1625,7 +1598,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                             onClick={() => { setSelectedDayIdx(idx); setSplitPickerDay(idx); }}
                                                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setSelectedDayIdx(idx); setSplitPickerDay(idx); } }}>
                                                             <div className="day-lbl">{day}{isToday ? '*' : ''}</div>
-                                                            <div className="tag-lbl" style={{ fontSize: splitTag.length > 5 ? '0.46rem' : undefined }}>{splitTag.slice(0, 6)}</div>
+                                                            <div className="tag-lbl" style={{ fontSize: splitTag.length > 5 ? '0.44rem' : undefined }}>{splitTag.slice(0, 7)}</div>
                                                             <div className={`split-dot ${dotClass}`} title={splitTag === 'REST' ? 'Rest' : isDayDone ? 'Executed' : 'Scheduled'} />
                                                         </div>
                                                     );
@@ -1634,7 +1607,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                         </>
                                     );
                                 })()}
-                            </CyberPanel>
+                            </div>
 
                             <CyberPanel title={`TODAY'S PROTOCOL // ${activeSplit}`} unit="ACT_03">
                                 {activeSplit === 'REST' ? (
@@ -1666,7 +1639,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                 <div style={{ border: '1px solid var(--border)', padding: '10px', marginBottom: '12px', background: 'var(--surface)', borderRadius: '8px' }}>
                                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                                                         <div>
-                                                            <div style={{ fontSize: '0.88rem', fontWeight: 'bold', color: 'var(--primary)', letterSpacing: '1px' }}>
+                                                            <div style={{ fontSize: '1.18rem', fontWeight: 'bold', color: 'var(--ink)', letterSpacing: '1px' }}>
                                                                 {activeSplit} SESSION
                                                             </div>
                                                             <div style={{ fontSize: '0.54rem', color: 'var(--primary-dim)', marginTop: '2px' }}>
@@ -1682,14 +1655,16 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                         </div>
                                                     </div>
                                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                                        <button
-                                                            type="button"
-                                                            className={`terminal-button ${isBufferStashOpen ? 'active' : ''}`}
-                                                            style={{ padding: '4px 8px', fontSize: '0.56rem' }}
-                                                            onClick={() => setIsBufferStashOpen(prev => !prev)}
-                                                        >
-                                                            [ BUFFER_STASH ({stashedProtocols.length}) ]
-                                                        </button>
+                                                        {stashedProtocols.length > 0 ? (
+                                                            <button
+                                                                type="button"
+                                                                className={`terminal-button ${isBufferStashOpen ? 'active' : ''}`}
+                                                                style={{ padding: '4px 8px', fontSize: '0.56rem' }}
+                                                                onClick={() => setIsBufferStashOpen(prev => !prev)}
+                                                            >
+                                                                [ BUFFER_STASH ({stashedProtocols.length}) ]
+                                                            </button>
+                                                        ) : <span />}
                                                         <div style={{ display: 'flex', gap: '6px' }}>
                                                             <button
                                                                 type="button"
@@ -1745,11 +1720,24 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                         ? Object.keys(plannedMuscles)
                                                         : MUSCLE_ORDER.filter(m => (rankCounts[m] || 0) > 0).sort((a, b) => (rankCounts[b] || 0) - (rankCounts[a] || 0));
 
+                                                    if (!showHeatmap) {
+                                                        return (
+                                                            <div
+                                                                role="button"
+                                                                tabIndex={0}
+                                                                onClick={() => setShowHeatmap(true)}
+                                                                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', marginBottom: '12px', border: '1px solid var(--border)', borderRadius: '6px', background: 'var(--surface-alt)', cursor: 'pointer', fontSize: '0.54rem', color: 'var(--primary-dim)' }}
+                                                            >
+                                                                <span>[ ▾ MUSCLE_HEATMAP // 30D RANKS ]</span>
+                                                                <span style={{ color: isProtocolExecuted ? 'var(--tier-beg)' : 'var(--primary-dim)' }}>{isProtocolExecuted ? 'EXECUTED' : 'VIEW'}</span>
+                                                            </div>
+                                                        );
+                                                    }
                                                     return (
                                                         <div className="muscle-heatmap-card">
                                                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                                                                <div style={{ fontSize: '0.56rem', fontWeight: 'bold', color: 'var(--primary-dim)', letterSpacing: '0.8px' }}>
-                                                                    MUSCLE_HEATMAP // {heatmapRange === 'TODAY' ? (isProtocolExecuted ? 'EXECUTED' : 'AWAITING PROTOCOL') : '30-DAY RANKS'}
+                                                                <div role="button" onClick={() => setShowHeatmap(false)} style={{ cursor: 'pointer', fontSize: '0.56rem', fontWeight: 'bold', color: 'var(--primary-dim)', letterSpacing: '0.8px' }}>
+                                                                    ▴ MUSCLE_HEATMAP // {heatmapRange === 'TODAY' ? (isProtocolExecuted ? 'EXECUTED' : 'AWAITING') : '30D RANKS'}
                                                                 </div>
                                                                 <div style={{ display: 'flex', gap: '4px' }}>
                                                                     <button
@@ -1962,45 +1950,67 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                     ) : currentPage === 'NUTRITION' ? (
                         <>
                             <CyberPanel title="METABOLIC_CORE" unit="SYS_01">
-                                <div className="hardware-inputs">
-                                    <div className="input-group" onClick={() => setDialogMode('METRIC_WGT')}>
-                                        <label>WGT</label>
-                                        <div className="input-value">{stats.weight || '70'} KG</div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px' }}>
+                                    <div>
+                                        <div style={{ fontSize: '1.65rem', fontWeight: 'bold', color: 'var(--ink)', lineHeight: 1 }}>
+                                            {Math.max(0, target + burned + protocolBurnOffset - consumed)}
+                                            <span style={{ fontSize: '0.62rem', color: 'var(--primary-dim)', marginLeft: '6px', fontWeight: 'normal' }}>KCAL LEFT / {target}</span>
+                                        </div>
+                                        <div style={{ fontSize: '0.52rem', color: 'var(--primary-dim)', marginTop: '3px' }}>
+                                            {stats.weight || '70'} KG • {goal} • BURNED {burned + protocolBurnOffset} KCAL
+                                        </div>
                                     </div>
-                                    <div className="input-group" onClick={() => setDialogMode('METRIC_HGT')}>
-                                        <label>HGT</label>
-                                        <div className="input-value">{stats.height || '175'} CM</div>
-                                    </div>
-                                    <div className="input-group" onClick={() => setDialogMode('METRIC_AGE')}>
-                                        <label>AGE</label>
-                                        <div className="input-value">{stats.age || '25'} YRS</div>
-                                    </div>
-                                    <div className="input-group" onClick={() => setDialogMode('METRIC_GEN')}>
-                                        <label>GEN</label>
-                                        <div className="input-value">{stats.gender || 'M'}</div>
-                                    </div>
+                                    <button
+                                        type="button"
+                                        className={`terminal-button ${showCalibrate ? 'active' : ''}`}
+                                        style={{ padding: '5px 8px', fontSize: '0.52rem' }}
+                                        onClick={() => setShowCalibrate(prev => !prev)}
+                                    >
+                                        {showCalibrate ? '[ ▴ DONE ]' : '[ ⚙ CALIBRATE ]'}
+                                    </button>
                                 </div>
-                                <div className="goal-selector">
-                                    {['CUT', 'MAINTAIN', 'BULK'].map(g => (
-                                        <button key={g} className={goal === g ? 'active' : ''} onClick={() => handleGoalChange(g)}>[{g}]</button>
-                                    ))}
-                                </div>
-                                <div className="slider-control">
-                                    <div className="slider-header"><label>TARGET_CALORIES (BMR: {baseCalories} KCAL)</label><span className="delta-readout">TARGET: {target} KCAL</span></div>
-                                    <input type="range" min="1000" max="4000" value={target} onChange={(e) => {
-                                        const newT = parseInt(e.target.value);
-                                        setTarget(newT);
-                                        localStorage.setItem('cyber_target', newT);
-                                        if (window.AndroidHost && window.AndroidHost.syncTarget) {
-                                            window.AndroidHost.syncTarget(newT);
-                                        }
-                                    }} />
-                                </div>
-                                <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
-                                    <div style={{ flex: 1 }}><ProgressBar current={Math.max(0, netCalories)} target={target} label="NET_CONSUMPTION" /></div>
-                                    <div style={{ width: '85px', border: '1px solid var(--border-bright)', padding: '6px', fontSize: '0.62rem', textAlign: 'center', background: 'rgba(0,0,0,0.4)' }}>
-                                        BURNED<br/><span style={{ color: 'var(--warning)', fontWeight: 'bold' }}>{burned + protocolBurnOffset} KCAL</span>
+
+                                {showCalibrate && (
+                                    <div style={{ paddingTop: '8px', marginBottom: '12px', borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', paddingBottom: '10px' }}>
+                                        <div className="hardware-inputs">
+                                            <div className="input-group" onClick={() => setDialogMode('METRIC_WGT')}>
+                                                <label>WGT</label>
+                                                <div className="input-value">{stats.weight || '70'} KG</div>
+                                            </div>
+                                            <div className="input-group" onClick={() => setDialogMode('METRIC_HGT')}>
+                                                <label>HGT</label>
+                                                <div className="input-value">{stats.height || '175'} CM</div>
+                                            </div>
+                                            <div className="input-group" onClick={() => setDialogMode('METRIC_AGE')}>
+                                                <label>AGE</label>
+                                                <div className="input-value">{stats.age || '25'} YRS</div>
+                                            </div>
+                                            <div className="input-group" onClick={() => setDialogMode('METRIC_GEN')}>
+                                                <label>GEN</label>
+                                                <div className="input-value">{stats.gender || 'M'}</div>
+                                            </div>
+                                        </div>
+                                        <div className="goal-selector">
+                                            {['CUT', 'MAINTAIN', 'BULK'].map(g => (
+                                                <button key={g} className={goal === g ? 'active' : ''} onClick={() => handleGoalChange(g)}>[{g}]</button>
+                                            ))}
+                                        </div>
+                                        <div className="slider-control">
+                                            <div className="slider-header"><label>TARGET_CALORIES (BMR: {baseCalories} KCAL)</label><span className="delta-readout">TARGET: {target} KCAL</span></div>
+                                            <input type="range" min="1000" max="4000" value={target} onChange={(e) => {
+                                                const newT = parseInt(e.target.value);
+                                                setTarget(newT);
+                                                localStorage.setItem('cyber_target', newT);
+                                                if (window.AndroidHost && window.AndroidHost.syncTarget) {
+                                                    window.AndroidHost.syncTarget(newT);
+                                                }
+                                            }} />
+                                        </div>
                                     </div>
+                                )}
+
+                                <div style={{ marginBottom: '10px' }}>
+                                    <ProgressBar current={Math.max(0, netCalories)} target={target} label="NET_CONSUMPTION" />
                                 </div>
 
                                 <div className="macro-telemetry">
@@ -2009,11 +2019,11 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                     <div className="macro-item"><div className="macro-header"><span>FATS</span><span>{fatEst}G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (fatEst / 60) * 100)}%` }}></div></div></div>
                                 </div>
 
-                                <div style={{ marginTop: '1rem', textAlign: 'right' }}>
+                                <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                                     <TerminalButton
                                         label="[ + LOG_INTAKE ]"
                                         onClick={() => {
-                                            setActiveUnitId('UNIT_01');
+                                            setActiveUnitId(getDefaultMealUnit());
                                             setDialogMode('FOOD');
                                             setInputValue('');
                                         }}
@@ -2024,16 +2034,31 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                             <div className="intake-grid">
                                 {intakeUnits.map(unit => {
                                     const unitKcal = unit.items.reduce((sum, item) => sum + item.kcal, 0);
+                                    if (unit.items.length === 0) {
+                                        return (
+                                            <div key={unit.id} className="quiet-strip" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', marginBottom: '6px', border: '1px solid var(--border)', borderRadius: '6px', background: 'var(--surface-alt)' }}>
+                                                <span style={{ fontSize: '0.62rem', color: 'var(--primary-dim)' }}>{unit.id} // {unit.label} · 0 KCAL</span>
+                                                <TerminalButton
+                                                    label="[ + LOG ]"
+                                                    onClick={() => {
+                                                        setActiveUnitId(unit.id);
+                                                        setDialogMode('FOOD');
+                                                        setInputValue('');
+                                                    }}
+                                                />
+                                            </div>
+                                        );
+                                    }
                                     return (
                                         <CyberPanel key={unit.id} title={`${unit.label} [ ${unitKcal} KCAL ]`} unit={unit.id}>
                                             <div className="item-table">
-                                                {unit.items.length > 0 ? unit.items.map((item, i) => (
+                                                {unit.items.map((item, i) => (
                                                     <div key={i} className="item-row">
                                                         <span style={{ flex: 1 }}>{item.name}</span>
                                                         <span className="item-kcal">{item.kcal} KCAL</span>
                                                         <span className="item-delete" onClick={() => removeItem(unit.id, i)}>X</span>
                                                     </div>
-                                                )) : <div className="no-data">STATUS: EMPTY</div>}
+                                                ))}
                                             </div>
                                             <div className="unit-actions">
                                                 <TerminalButton
@@ -2052,6 +2077,30 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                         </>
                     ) : (
                         <>
+                            {(activities.length === 0 && !isProtocolExecuted) ? (
+                                <div className="quiet-strip" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap', padding: '6px 4px 12px', marginBottom: '12px' }}>
+                                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                                        <div className="activity-theme-trigger" onClick={() => setShowThemeModal(true)}>⚙️ THEME</div>
+                                        <div className="activity-theme-trigger" onClick={() => {
+                                            const dump = {};
+                                            for (let i = 0; i < localStorage.length; i++) {
+                                                const k = localStorage.key(i);
+                                                if (k && k.startsWith('cyber_')) dump[k] = localStorage.getItem(k);
+                                            }
+                                            setBackupText(JSON.stringify(dump, null, 2));
+                                            setBackupMsg('');
+                                            setShowBackupModal(true);
+                                        }}>💾 BACKUP</div>
+                                    </div>
+                                    <TerminalButton
+                                        label="[ + LOG_ACTIVITY ]"
+                                        onClick={() => {
+                                            setDialogMode('ACTIVITY');
+                                            setInputValue('');
+                                        }}
+                                    />
+                                </div>
+                            ) : (
                             <CyberPanel title="KINETIC_OUTPUT" unit="ACT_01">
                                 <div style={{ fontSize: '0.7rem', color: 'var(--primary-dim)', marginBottom: '1rem' }}>ENERGY EXPENDITURE LOGGED...</div>
                                 <div className="item-table" style={{ minHeight: '100px' }}>
@@ -2106,6 +2155,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                     />
                                 </div>
                             </CyberPanel>
+                            )}
 
                             <CyberPanel title="WEEKLY ADHERENCE & DEFICIT" unit="ACT_02">
                                 {(() => {
@@ -2234,7 +2284,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                 </span>
                                             </div>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.58rem', color: 'var(--primary-dim)' }}>
-                                                <span>BURNED: -{log.burned} KCAL</span>
+                                                <span>BURNED: {log.burned ? '-' + log.burned : '0'} KCAL</span>
                                                 <span>MACROS: {log.protein}G P | {log.carbs}G C | {log.fats}G F</span>
                                             </div>
                                         </div>

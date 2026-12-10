@@ -199,6 +199,16 @@
             text-shadow: none;
         }
 
+        body.theme-glass::before {
+            opacity: 0.14;
+        }
+
+        .quiet-strip {
+            padding: 8px 4px 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
         /* Premium 60fps Motion & Micro-Interaction Keyframes */
         @keyframes dialogEnter {
             from { opacity: 0; transform: translateY(14px) scale(0.98); }
