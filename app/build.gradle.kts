@@ -11,17 +11,30 @@ android {
         applicationId = "com.example.caloriengine"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "3.0.0"
+        versionCode = 4
+        versionName = "3.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            val ks = file("${System.getProperty("user.home")}/.android/caloriengine-release.jks")
+            if (ks.exists()) {
+                storeFile = ks
+                storePassword = System.getenv("CALORIENGINE_KS_PASS") ?: "caloriengine2026"
+                keyAlias = "caloriengine"
+                keyPassword = System.getenv("CALORIENGINE_KEY_PASS") ?: "caloriengine2026"
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            val relKs = file("${System.getProperty("user.home")}/.android/caloriengine-release.jks")
+            signingConfig = if (relKs.exists()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
