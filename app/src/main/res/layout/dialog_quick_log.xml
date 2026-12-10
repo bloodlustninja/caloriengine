@@ -31,22 +31,44 @@
         android:textColor="#008837"
         android:textSize="10sp" />
 
-    <!-- Input Field -->
-    <EditText
-        android:id="@+id/dialog_input_edit"
+    <!-- Input Row + Mic -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:background="@drawable/widget_btn_bg"
-        android:fontFamily="monospace"
-        android:hint="E.G. 200G CHICKEN OR 2 ROTI"
-        android:textColorHint="#005522"
-        android:imeOptions="actionDone"
-        android:inputType="textCapCharacters"
-        android:padding="12dp"
-        android:textColor="#00FF66"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/dialog_input_edit"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@drawable/widget_btn_bg"
+            android:fontFamily="monospace"
+            android:hint="E.G. 200G CHICKEN OR 2 ROTI"
+            android:textColorHint="#005522"
+            android:imeOptions="actionDone"
+            android:inputType="textCapCharacters"
+            android:padding="12dp"
+            android:textColor="#00FF66"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/dialog_btn_mic"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/widget_btn_bg"
+            android:clickable="true"
+            android:contentDescription="Voice log"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="🎙️"
+            android:textSize="18sp" />
+
+    </LinearLayout>
 
     <!-- Action Buttons -->
     <LinearLayout

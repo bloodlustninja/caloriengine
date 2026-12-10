@@ -41,8 +41,9 @@ class MainActivity : AppCompatActivity() {
             val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             val spokenText = matches?.firstOrNull()?.trim()
             if (!spokenText.isNullOrEmpty() && ::webView.isInitialized) {
+                val candidatesJson = JSONArray(matches.take(5)).toString()
                 webView.evaluateJavascript(
-                    "if(window.onNativeVoiceResult){ window.onNativeVoiceResult(${JSONObject.quote(spokenText)}); }",
+                    "if(window.onNativeVoiceResult){ window.onNativeVoiceResult(${JSONObject.quote(spokenText)}, $candidatesJson); }",
                     null
                 )
             }
@@ -136,6 +137,9 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                         putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
+                        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
                         putExtra(RecognizerIntent.EXTRA_PROMPT, "SPEAK FOOD OR COMMAND...")
                     }
                     voiceLauncher.launch(intent)

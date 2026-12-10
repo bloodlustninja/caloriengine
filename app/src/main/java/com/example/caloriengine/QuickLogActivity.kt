@@ -1,10 +1,13 @@
 package com.example.caloriengine
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
@@ -12,6 +15,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.example.caloriengine.widget.GlassmorphicHudWidgetProvider
 import com.example.caloriengine.widget.MetabolicHudWidgetProvider
@@ -27,6 +31,39 @@ class QuickLogActivity : AppCompatActivity() {
     private data class FoodRef(val kcal: Int, val std: Int, val pieceGrams: Int, val unit: String)
 
     private val foodDb: Map<String, FoodRef> by lazy { loadFoodDbFromAssets() }
+    private var dialogInputEdit: EditText? = null
+
+    private val voiceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            if (!matches.isNullOrEmpty()) {
+                val best = pickBestVoiceMatch(matches.take(5))
+                dialogInputEdit?.setText(best)
+                dialogInputEdit?.setSelection(best.length)
+            }
+        }
+    }
+
+    private fun pickBestVoiceMatch(candidates: List<String>): String {
+        var best = candidates.first()
+        var bestScore = -1
+        for (cand in candidates) {
+            val norm = parseWordToNumber(cand.uppercase(Locale.getDefault()))
+            var score = 0
+            for (fk in foodDb.keys) {
+                if (fk.length >= 3 && Regex("\\b" + Regex.escape(fk) + "\\b").containsMatchIn(norm)) {
+                    score += fk.length
+                }
+            }
+            if (score > bestScore) {
+                bestScore = score
+                best = cand
+            }
+        }
+        return best
+    }
 
     private fun loadFoodDbFromAssets(): Map<String, FoodRef> {
         val map = mutableMapOf<String, FoodRef>()
@@ -64,6 +101,16 @@ class QuickLogActivity : AppCompatActivity() {
             .replace(Regex("\\bNINE\\b"), "9")
             .replace(Regex("\\bTEN\\b"), "10")
             .replace(Regex("\\bHALF\\b"), "0.5")
+            .replace(Regex("\\bBTR\\b"), "BUTTER")
+            .replace(Regex("\\b(CHKN|CHCIKEN|CHIKEN|CHICKN)\\b"), "CHICKEN")
+            .replace(Regex("\\bPANER\\b"), "PANEER")
+            .replace(Regex("\\bPOHE\\b"), "POHA")
+            .replace(Regex("\\b(WONGA|BANGA|WANGA)\\b"), "VANGA")
+            .replace(Regex("\\bTHALI\\s*FEET\\b"), "THALIPEETH")
+            .replace(Regex("\\b(MISSILE|MISAL)\\s*POWER\\b"), "MISAL PAV")
+            .replace(Regex("\\bJUNKA\\b"), "ZUNKA")
+            .replace(Regex("\\bBAKERY\\b"), "BHAKRI")
+            .replace(Regex("\\bMASOOR\\s*DOLL\\b"), "MASOOR DAL")
     }
 
     private fun getAutoMealName(): String {
@@ -108,6 +155,8 @@ class QuickLogActivity : AppCompatActivity() {
         val headerTitle = findViewById<TextView>(R.id.dialog_header_title)
         val subtitle = findViewById<TextView>(R.id.dialog_subtitle)
         val inputEdit = findViewById<EditText>(R.id.dialog_input_edit)
+        dialogInputEdit = inputEdit
+        val btnMic = findViewById<TextView>(R.id.dialog_btn_mic)
         val btnCancel = findViewById<TextView>(R.id.dialog_btn_cancel)
         val btnSubmit = findViewById<TextView>(R.id.dialog_btn_submit)
 
@@ -115,6 +164,7 @@ class QuickLogActivity : AppCompatActivity() {
             // Smoked-Glass Minimalist UI for Vintage Scale Widget
             rootLayout?.setBackgroundResource(R.drawable.dialog_bg_glass)
             inputEdit.setBackgroundResource(R.drawable.dialog_input_bg_glass)
+            btnMic?.setBackgroundResource(R.drawable.dialog_input_bg_glass)
             btnSubmit.setBackgroundResource(R.drawable.dialog_btn_bg_glass_red)
             btnCancel.background = null
 
@@ -148,6 +198,7 @@ class QuickLogActivity : AppCompatActivity() {
                 "PURPLE" -> {
                     rootLayout?.setBackgroundResource(R.drawable.widget_bg_purple)
                     inputEdit.setBackgroundResource(R.drawable.widget_btn_bg_purple)
+                    btnMic?.setBackgroundResource(R.drawable.widget_btn_bg_purple)
                     btnSubmit.setBackgroundResource(R.drawable.widget_btn_bg_purple)
                     btnCancel.setBackgroundResource(R.drawable.widget_btn_bg_purple)
 
@@ -161,6 +212,7 @@ class QuickLogActivity : AppCompatActivity() {
                 "BEIGE" -> {
                     rootLayout?.setBackgroundResource(R.drawable.widget_bg_beige)
                     inputEdit.setBackgroundResource(R.drawable.widget_btn_bg_beige)
+                    btnMic?.setBackgroundResource(R.drawable.widget_btn_bg_beige)
                     btnSubmit.setBackgroundResource(R.drawable.widget_btn_bg_beige)
                     btnCancel.setBackgroundResource(R.drawable.widget_btn_bg_beige)
 
@@ -174,6 +226,7 @@ class QuickLogActivity : AppCompatActivity() {
                 else -> {
                     rootLayout?.setBackgroundResource(R.drawable.widget_bg)
                     inputEdit.setBackgroundResource(R.drawable.widget_btn_bg)
+                    btnMic?.setBackgroundResource(R.drawable.widget_btn_bg)
                     btnSubmit.setBackgroundResource(R.drawable.widget_btn_bg)
                     btnCancel.setBackgroundResource(R.drawable.widget_btn_bg)
 
@@ -187,6 +240,21 @@ class QuickLogActivity : AppCompatActivity() {
             }
 
             headerTitle.text = "> QUICK LOG // [ $mealName ]"
+        }
+
+        btnMic?.setOnClickListener {
+            try {
+                val voiceIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "en-IN")
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "SPEAK FOOD TO LOG...")
+                }
+                voiceLauncher.launch(voiceIntent)
+            } catch (_: Exception) {
+                Toast.makeText(this, "Voice recognition unavailable", Toast.LENGTH_SHORT).show()
+            }
         }
 
         btnCancel.setOnClickListener { finish() }
@@ -222,12 +290,14 @@ class QuickLogActivity : AppCompatActivity() {
         parts.forEach { part ->
             val p = part.trim().uppercase()
             if (p.isNotEmpty()) {
-                val weightMatch = Regex("(\\d+(?:\\.\\d+)?)\\s*(G|GRAMS|ML|PCS|PC|PIECE|PIECES|SLICE|SLICES)").find(p)
+                val weightMatch = Regex("(\\d+(?:\\.\\d+)?)\\s*(KG|GRAMS|GRAM|GMS|GM|G|ML|PCS|PC|PIECES|PIECE|SLICES|SLICE)").find(p)
                 val countMatch = Regex("^(\\d+(?:\\.\\d+)?)\\s*").find(p)
 
                 var multiplier = 1.0
-                if (weightMatch != null && (weightMatch.groupValues[2] == "G" || weightMatch.groupValues[2] == "GRAMS" || weightMatch.groupValues[2] == "ML")) {
-                    multiplier = weightMatch.groupValues[1].toDoubleOrNull() ?: 1.0
+                val matchedUnit = weightMatch?.groupValues?.getOrNull(2) ?: ""
+                if (weightMatch != null && (matchedUnit == "G" || matchedUnit == "GM" || matchedUnit == "GMS" || matchedUnit == "GRAM" || matchedUnit == "GRAMS" || matchedUnit == "ML" || matchedUnit == "KG")) {
+                    val baseVal = weightMatch.groupValues[1].toDoubleOrNull() ?: 1.0
+                    multiplier = if (matchedUnit == "KG") baseVal * 1000.0 else baseVal
                 } else if (countMatch != null) {
                     multiplier = countMatch.groupValues[1].toDoubleOrNull() ?: 1.0
                 }
@@ -249,7 +319,7 @@ class QuickLogActivity : AppCompatActivity() {
                 var displayName: String
 
                 if (foundFood != null && foodKey != null) {
-                    val hasExplicitWeight = weightMatch != null && (weightMatch.groupValues[2] == "G" || weightMatch.groupValues[2] == "GRAMS" || weightMatch.groupValues[2] == "ML")
+                    val hasExplicitWeight = weightMatch != null && (matchedUnit == "G" || matchedUnit == "GM" || matchedUnit == "GMS" || matchedUnit == "GRAM" || matchedUnit == "GRAMS" || matchedUnit == "ML" || matchedUnit == "KG")
                     val totalWeight = if (hasExplicitWeight) {
                         multiplier
                     } else {

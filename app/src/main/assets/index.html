@@ -1353,7 +1353,13 @@
                 .replace(/\bBTR\b/g, 'BUTTER')
                 .replace(/\b(CHKN|CHCIKEN|CHIKEN|CHICKN)\b/g, 'CHICKEN')
                 .replace(/\bPANER\b/g, 'PANEER')
-                .replace(/\bPOHE\b/g, 'POHA');
+                .replace(/\bPOHE\b/g, 'POHA')
+                .replace(/\b(WONGA|BANGA|WANGA)\b/g, 'VANGA')
+                .replace(/\bTHALI\s*FEET\b/g, 'THALIPEETH')
+                .replace(/\b(MISSILE|MISAL)\s*POWER\b/g, 'MISAL PAV')
+                .replace(/\bJUNKA\b/g, 'ZUNKA')
+                .replace(/\bBAKERY\b/g, 'BHAKRI')
+                .replace(/\bMASOOR\s*DOLL\b/g, 'MASOOR DAL');
         };
 
         const editDistance = (a, b) => {
@@ -1869,10 +1875,27 @@
             }, [exercisePrs]);
 
             useEffect(() => {
-                window.onNativeVoiceResult = (spokenText) => {
+                window.onNativeVoiceResult = (spokenText, candidates) => {
                     setIsListening(false);
-                    if (spokenText) {
-                        setInputValue(spokenText);
+                    const list = Array.isArray(candidates) && candidates.length > 0 ? candidates : (spokenText ? [spokenText] : []);
+                    if (list.length > 0) {
+                        const keysList = SORTED_FOOD_KEYS.length > 0 ? SORTED_FOOD_KEYS : Object.keys(FOOD_DB).sort((a, b) => b.length - a.length);
+                        let best = list[0];
+                        let bestScore = -1;
+                        for (const cand of list) {
+                            const norm = parseWordToNumber(String(cand || '').toUpperCase());
+                            let score = 0;
+                            for (const fk of keysList) {
+                                if (fk.length >= 3 && new RegExp('\\b' + fk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(norm)) {
+                                    score += fk.length;
+                                }
+                            }
+                            if (score > bestScore) {
+                                bestScore = score;
+                                best = cand;
+                            }
+                        }
+                        setInputValue(best);
                         setInputError('');
                     }
                 };
