@@ -778,6 +778,15 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             const [showHeatmap, setShowHeatmap] = useState(false);
             const [showBackupModal, setShowBackupModal] = useState(false);
             const [showAllHistory, setShowAllHistory] = useState(false);
+            const [foodFreq, setFoodFreq] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('cyber_food_freq');
+                    return saved ? JSON.parse(saved) : {};
+                } catch (e) { return {}; }
+            });
+            useEffect(() => {
+                localStorage.setItem('cyber_food_freq', JSON.stringify(foodFreq));
+            }, [foodFreq]);
             const [backupText, setBackupText] = useState('');
             const [backupMsg, setBackupMsg] = useState('');
             const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('cyber_onboarded') && !localStorage.getItem('cyber_stats'));
@@ -1438,6 +1447,14 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                     f: parseFloat(itemFats.toFixed(1))
                 };
 
+                const freqKey = input.trim().toUpperCase();
+                if (freqKey) {
+                    setFoodFreq(prev => ({
+                        ...prev,
+                        [freqKey]: { count: ((prev[freqKey] && prev[freqKey].count) || 0) + 1, lastAt: Date.now() }
+                    }));
+                }
+
                 setIntakeUnits(prev => prev.map(unit =>
                     unit.id === unitId
                     ? { ...unit, items: [...unit.items, parsedItem] }
@@ -2084,12 +2101,24 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                     QUICK_STAPLES // 1-TAP LOG TO {intakeUnits.find(u => u.id === getDefaultMealUnit())?.label || 'MEAL'}
                                 </div>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
-                                    {[
-                                        { label: '+ 4 BOILED EGGS', query: '4 BOILED EGGS' },
-                                        { label: '+ 1 SCOOP WHEY', query: '1 SCOOP WHEY PROTEIN' },
-                                        { label: '+ 1 OATS & COFFEE', query: '1 OATS AND 1 BLACK COFFEE' },
-                                        { label: '+ 2 ROTI + DAL', query: '2 ROTIS AND 1 BOWL DAL' }
-                                    ].map(st => (
+                                    {(() => {
+                                        const defaults = [
+                                            { label: '+ 4 BOILED EGGS', query: '4 BOILED EGGS' },
+                                            { label: '+ 1 SCOOP WHEY', query: '1 SCOOP WHEY PROTEIN' },
+                                            { label: '+ 1 OATS & COFFEE', query: '1 OATS AND 1 BLACK COFFEE' },
+                                            { label: '+ 2 ROTI + DAL', query: '2 ROTIS AND 1 BOWL DAL' }
+                                        ];
+                                        const learned = Object.entries(foodFreq || {})
+                                            .sort((a, b) => ((b[1]?.count || 0) - (a[1]?.count || 0)) || ((b[1]?.lastAt || 0) - (a[1]?.lastAt || 0)))
+                                            .slice(0, 4)
+                                            .map(([q]) => ({ label: '+ ' + q, query: q }));
+                                        const combined = [...learned];
+                                        for (const d of defaults) {
+                                            if (combined.length >= 4) break;
+                                            if (!combined.some(x => x.query === d.query)) combined.push(d);
+                                        }
+                                        return combined;
+                                    })().map(st => (
                                         <button
                                             key={st.label}
                                             type="button"
