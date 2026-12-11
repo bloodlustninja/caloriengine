@@ -1152,12 +1152,18 @@
         }
 
         .sheet-handle {
-            width: 36px;
+            width: 44px;
             height: 4px;
             border-radius: 999px;
             background: var(--border-bright);
             margin: 0 auto 12px;
-            opacity: 0.7;
+            opacity: 0.8;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        .terminal-overlay.sheet-overlay .prompt {
+            touch-action: none;
         }
 
         .live-preview-pill {

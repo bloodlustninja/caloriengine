@@ -1632,6 +1632,15 @@ function App() {
   const [activeUnitId, setActiveUnitId] = useState(null);
   const [inputValue, setInputValue] = useState('');
   const [inputError, setInputError] = useState('');
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const sheetDragStartRef = React.useRef(null);
+  const closeDialog = () => {
+    setDialogMode(null);
+    setInputValue('');
+    setInputError('');
+    setSheetDragY(0);
+    sheetDragStartRef.current = null;
+  };
   useEffect(() => {
     window.handleNativeBack = () => {
       if (dialogMode !== null) {
@@ -3987,11 +3996,54 @@ function App() {
     onClick: () => handleUpdateSplit(splitPickerDay, customSplitName.toUpperCase().trim())
   })))), dialogMode !== null && (() => {
     const foodPreview = dialogMode === 'FOOD' ? previewFoodInput(inputValue) : null;
+    const isSheet = dialogMode === 'FOOD';
+    const onSheetStart = (clientY, target) => {
+      if (!isSheet || isOnlineFetching) return;
+      if (target && target.closest && target.closest('input, button')) return;
+      sheetDragStartRef.current = clientY;
+    };
+    const onSheetMove = clientY => {
+      if (sheetDragStartRef.current === null) return;
+      const dy = Math.max(0, clientY - sheetDragStartRef.current);
+      setSheetDragY(dy);
+    };
+    const onSheetEnd = () => {
+      if (sheetDragStartRef.current === null) return;
+      sheetDragStartRef.current = null;
+      if (sheetDragY >= 72 && !isOnlineFetching) {
+        triggerHaptic('tick');
+        closeDialog();
+      } else {
+        setSheetDragY(0);
+      }
+    };
     return /*#__PURE__*/React.createElement("div", {
-      className: dialogMode === 'FOOD' ? 'terminal-overlay sheet-overlay' : 'terminal-overlay'
+      className: isSheet ? 'terminal-overlay sheet-overlay' : 'terminal-overlay',
+      onClick: e => {
+        if (isSheet && e.target === e.currentTarget && !isOnlineFetching) {
+          triggerHaptic('tick');
+          closeDialog();
+        }
+      }
     }, /*#__PURE__*/React.createElement("div", {
-      className: "terminal-dialog"
-    }, dialogMode === 'FOOD' && /*#__PURE__*/React.createElement("div", {
+      className: "terminal-dialog",
+      style: isSheet ? {
+        transform: `translateY(${sheetDragY}px)`,
+        transition: sheetDragStartRef.current !== null ? 'none' : 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)'
+      } : undefined,
+      onTouchStart: e => e.touches[0] && onSheetStart(e.touches[0].clientY, e.target),
+      onTouchMove: e => e.touches[0] && onSheetMove(e.touches[0].clientY),
+      onTouchEnd: onSheetEnd,
+      onPointerDown: e => {
+        if (e.pointerType === 'mouse') onSheetStart(e.clientY, e.target);
+      },
+      onPointerMove: e => {
+        if (e.pointerType === 'mouse') onSheetMove(e.clientY);
+      },
+      onPointerUp: e => {
+        if (e.pointerType === 'mouse') onSheetEnd();
+      }
+    }, isSheet && /*#__PURE__*/React.createElement("div", {
       className: "sheet-handle"
     }), /*#__PURE__*/React.createElement("div", {
       className: "prompt"
