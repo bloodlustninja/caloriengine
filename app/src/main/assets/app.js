@@ -2313,6 +2313,7 @@ function App() {
   const activeRoutine = customRoutines[activeSplit] !== undefined ? customRoutines[activeSplit] : ROUTINES[activeSplit] || [];
   const currentQuote = QUOTES[quoteIdx];
   const themeLabel = theme === 'PURPLE' ? 'ATOMIC_GLASS' : theme === 'BEIGE' ? '80S_BEIGE' : theme === 'GLASS' ? 'GLASS_OS' : 'PHOSPHOR';
+  const appVersion = window.AndroidHost && window.AndroidHost.getAppVersion ? window.AndroidHost.getAppVersion() : '3.1.3';
   return /*#__PURE__*/React.createElement("div", {
     className: "app-container"
   }, /*#__PURE__*/React.createElement("div", {
@@ -2321,47 +2322,14 @@ function App() {
     className: "hud-status"
   }, /*#__PURE__*/React.createElement("div", {
     className: "status-dot"
-  }), /*#__PURE__*/React.createElement("span", null, "CALORIENGINE // ", currentPage)), /*#__PURE__*/React.createElement("div", null, "SYS_VER: 3.1 // ", themeLabel)), currentPage === 'PROTOCOL' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("span", null, "CALORIENGINE // ", currentPage)), /*#__PURE__*/React.createElement("div", null, "SYS_VER: ", appVersion, " // ", themeLabel)), currentPage === 'PROTOCOL' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     className: "quiet-strip",
     style: {
       display: 'flex',
       alignItems: 'center',
-      gap: '10px',
       paddingTop: '2px'
     }
   }, /*#__PURE__*/React.createElement("div", {
-    role: "button",
-    tabIndex: 0,
-    onClick: cycleQuote,
-    style: {
-      width: '44px',
-      height: '44px',
-      flexShrink: 0,
-      cursor: 'pointer',
-      borderRadius: '6px',
-      overflow: 'hidden',
-      border: '1px solid var(--border)'
-    }
-  }, !imageError ? /*#__PURE__*/React.createElement("img", {
-    src: "cyberpunk_bonfire.gif",
-    alt: "Bonfire",
-    onError: () => setImageError(true),
-    style: {
-      width: '100%',
-      height: '100%',
-      objectFit: 'cover',
-      display: 'block'
-    }
-  }) : /*#__PURE__*/React.createElement("div", {
-    style: {
-      width: '100%',
-      height: '100%',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: 'var(--warning)'
-    }
-  }, /*#__PURE__*/React.createElement(IconFlame, null))), /*#__PURE__*/React.createElement("div", {
     role: "button",
     tabIndex: 0,
     onClick: cycleQuote,
@@ -2371,7 +2339,9 @@ function App() {
     style: {
       flex: 1,
       minWidth: 0,
-      cursor: 'pointer'
+      cursor: 'pointer',
+      borderLeft: '2px solid var(--accent)',
+      paddingLeft: '10px'
     }
   }, /*#__PURE__*/React.createElement("div", {
     style: {
@@ -2650,7 +2620,7 @@ function App() {
             fontSize: '0.54rem',
             color: 'var(--primary-dim)'
           }
-        }, /*#__PURE__*/React.createElement("span", null, "[ \u25BE MUSCLE_HEATMAP // 30D RANKS ]"), /*#__PURE__*/React.createElement("span", {
+        }, /*#__PURE__*/React.createElement("span", null, "[ MUSCLE_HEATMAP // 30D RANKS ]"), /*#__PURE__*/React.createElement("span", {
           style: {
             color: isProtocolExecuted ? 'var(--tier-beg)' : 'var(--primary-dim)'
           }
@@ -3358,7 +3328,7 @@ function App() {
     }
   }, "PROTOCOL // ", activeSplit), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: '#ffaa00'
+      color: 'var(--warning)'
     }
   }, "-300 KCAL"), /*#__PURE__*/React.createElement("span", {
     className: "item-delete",
@@ -3377,7 +3347,7 @@ function App() {
     }
   }, act.name), /*#__PURE__*/React.createElement("span", {
     style: {
-      color: '#ffaa00'
+      color: 'var(--warning)'
     }
   }, "-", act.kcal, " KCAL"), /*#__PURE__*/React.createElement("span", {
     className: "item-delete",
@@ -3699,7 +3669,7 @@ function App() {
     className: "terminal-button",
     style: {
       border: theme === 'PURPLE' ? '2px solid var(--primary)' : '1px solid var(--border)',
-      color: '#00f0ff'
+      color: 'var(--primary)'
     },
     onClick: () => {
       toggleTheme('PURPLE');
@@ -4047,7 +4017,7 @@ function App() {
       className: "sheet-handle"
     }), /*#__PURE__*/React.createElement("div", {
       className: "prompt"
-    }, "> ", dialogMode === 'METRIC_WGT' ? 'UPDATE WEIGHT (KG):' : dialogMode === 'METRIC_HGT' ? 'UPDATE HEIGHT (CM):' : dialogMode === 'METRIC_AGE' ? 'UPDATE AGE:' : dialogMode === 'METRIC_GEN' ? 'UPDATE GENDER (M/F):' : dialogMode === 'ACTIVITY' ? 'ENTER ACTIVITY (E.G. 1HR GYM):' : 'ENTER FOOD INTAKE (E.G. 50G MILKY BAR OR 200G CHICKEN):', " ", /*#__PURE__*/React.createElement("span", {
+    }, "> ", dialogMode === 'METRIC_WGT' ? 'UPDATE WEIGHT (KG):' : dialogMode === 'METRIC_HGT' ? 'UPDATE HEIGHT (CM):' : dialogMode === 'METRIC_AGE' ? 'UPDATE AGE:' : dialogMode === 'METRIC_GEN' ? 'UPDATE GENDER (M/F):' : dialogMode === 'ACTIVITY' ? 'ENTER ACTIVITY (E.G. 1HR GYM):' : 'LOG_INTAKE // FOOD:', " ", /*#__PURE__*/React.createElement("span", {
       className: "cursor"
     }, "_")), /*#__PURE__*/React.createElement("div", {
       style: {
@@ -4271,7 +4241,7 @@ function App() {
   }, currentPage === 'NUTRITION' ? '● CORE' : 'CORE'), /*#__PURE__*/React.createElement("button", {
     className: `terminal-button ${currentPage === 'ACTIVITY' ? 'active' : ''}`,
     onClick: () => changePage('ACTIVITY')
-  }, currentPage === 'ACTIVITY' ? '● ACT' : 'ACT >>')));
+  }, currentPage === 'ACTIVITY' ? '● ACT' : 'ACT')));
 }
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(React.createElement(App, null));

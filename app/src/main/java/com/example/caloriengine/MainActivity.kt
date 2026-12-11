@@ -67,6 +67,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun getAppVersion(): String {
+            return try {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0).versionName ?: "3.1.3"
+            } catch (_: Exception) {
+                "3.1.3"
+            }
+        }
+
+        @JavascriptInterface
         fun hapticImpact(type: String) {
             runOnUiThread {
                 if (!::webView.isInitialized) return@runOnUiThread

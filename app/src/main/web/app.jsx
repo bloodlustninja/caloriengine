@@ -1660,6 +1660,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                 : (ROUTINES[activeSplit] || []);
             const currentQuote = QUOTES[quoteIdx];
             const themeLabel = theme === 'PURPLE' ? 'ATOMIC_GLASS' : theme === 'BEIGE' ? '80S_BEIGE' : theme === 'GLASS' ? 'GLASS_OS' : 'PHOSPHOR';
+            const appVersion = (window.AndroidHost && window.AndroidHost.getAppVersion) ? window.AndroidHost.getAppVersion() : '3.1.3';
 
             return (
                 <div className="app-container">
@@ -1668,35 +1669,18 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                             <div className="status-dot"></div>
                             <span>CALORIENGINE // {currentPage}</span>
                         </div>
-                        <div>SYS_VER: 3.1 // {themeLabel}</div>
+                        <div>SYS_VER: {appVersion} // {themeLabel}</div>
                     </div>
 
                     {currentPage === 'PROTOCOL' ? (
                         <>
-                            <div className="quiet-strip" style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingTop: '2px' }}>
-                                <div
-                                    role="button"
-                                    tabIndex={0}
-                                    onClick={cycleQuote}
-                                    style={{ width: '44px', height: '44px', flexShrink: 0, cursor: 'pointer', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border)' }}
-                                >
-                                    {!imageError ? (
-                                        <img
-                                            src="cyberpunk_bonfire.gif"
-                                            alt="Bonfire"
-                                            onError={() => setImageError(true)}
-                                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                                        />
-                                    ) : (
-                                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--warning)' }}><IconFlame /></div>
-                                    )}
-                                </div>
+                            <div className="quiet-strip" style={{ display: 'flex', alignItems: 'center', paddingTop: '2px' }}>
                                 <div
                                     role="button"
                                     tabIndex={0}
                                     onClick={cycleQuote}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') cycleQuote(); }}
-                                    style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}
+                                    style={{ flex: 1, minWidth: 0, cursor: 'pointer', borderLeft: '2px solid var(--accent)', paddingLeft: '10px' }}
                                 >
                                     <div style={{ fontSize: '0.58rem', color: 'var(--primary-dim)', lineHeight: '1.3', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                                         "{currentQuote.text}"
@@ -1884,7 +1868,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                                 onClick={() => setShowHeatmap(true)}
                                                                 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 10px', marginBottom: '12px', border: '1px solid var(--border)', borderRadius: '6px', background: 'var(--surface-alt)', cursor: 'pointer', fontSize: '0.54rem', color: 'var(--primary-dim)' }}
                                                             >
-                                                                <span>[ ▾ MUSCLE_HEATMAP // 30D RANKS ]</span>
+                                                                <span>[ MUSCLE_HEATMAP // 30D RANKS ]</span>
                                                                 <span style={{ color: isProtocolExecuted ? 'var(--tier-beg)' : 'var(--primary-dim)' }}>{isProtocolExecuted ? 'EXECUTED' : 'VIEW'}</span>
                                                             </div>
                                                         );
@@ -2308,7 +2292,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                             {isProtocolExecuted && !activities.some(a => a.isProtocol) && (
                                                 <div className="item-row">
                                                     <span style={{ flex: 1 }}>PROTOCOL // {activeSplit}</span>
-                                                    <span style={{ color: '#ffaa00' }}>-300 KCAL</span>
+                                                    <span style={{ color: 'var(--warning)' }}>-300 KCAL</span>
                                                     <span className="item-delete" onClick={() => {
                                                         const todayStr = new Date().toLocaleDateString();
                                                         setProtocolBurnOffset(0);
@@ -2320,7 +2304,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                             {activities.map((act, i) => (
                                                 <div key={i} className="item-row">
                                                     <span style={{ flex: 1 }}>{act.name}</span>
-                                                    <span style={{ color: '#ffaa00' }}>-{act.kcal} KCAL</span>
+                                                    <span style={{ color: 'var(--warning)' }}>-{act.kcal} KCAL</span>
                                                     <span className="item-delete" onClick={() => removeActivity(i)}>X</span>
                                                 </div>
                                             ))}
@@ -2522,7 +2506,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                     </button>
                                     <button
                                         className="terminal-button"
-                                        style={{ border: theme === 'PURPLE' ? '2px solid var(--primary)' : '1px solid var(--border)', color: '#00f0ff' }}
+                                        style={{ border: theme === 'PURPLE' ? '2px solid var(--primary)' : '1px solid var(--border)', color: 'var(--primary)' }}
                                         onClick={() => { toggleTheme('PURPLE'); setShowThemeModal(false); }}>
                                         [ ATOMIC PINK GAME BOY &amp; COBALT PCB ]
                                     </button>
@@ -2766,7 +2750,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                         dialogMode === 'METRIC_AGE' ? 'UPDATE AGE:' :
                                         dialogMode === 'METRIC_GEN' ? 'UPDATE GENDER (M/F):' :
                                         dialogMode === 'ACTIVITY' ? 'ENTER ACTIVITY (E.G. 1HR GYM):' :
-                                        'ENTER FOOD INTAKE (E.G. 50G MILKY BAR OR 200G CHICKEN):'
+                                        'LOG_INTAKE // FOOD:'
                                     } <span className="cursor">_</span>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -2966,7 +2950,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                             {currentPage === 'NUTRITION' ? '● CORE' : 'CORE'}
                         </button>
                         <button className={`terminal-button ${currentPage === 'ACTIVITY' ? 'active' : ''}`} onClick={() => changePage('ACTIVITY')}>
-                            {currentPage === 'ACTIVITY' ? '● ACT' : 'ACT >>'}
+                            {currentPage === 'ACTIVITY' ? '● ACT' : 'ACT'}
                         </button>
                     </div>
                 </div>
