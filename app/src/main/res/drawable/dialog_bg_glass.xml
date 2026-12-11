@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Base Tint: Deep Smoked Charcoal (#F012141A) -->
+    <!-- Base Tint: Smoked Charcoal at 80% (#CC12141A) -->
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="24dp" />
-            <solid android:color="#F012141A" />
+            <solid android:color="#CC12141A" />
         </shape>
     </item>
 

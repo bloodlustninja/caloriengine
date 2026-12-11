@@ -140,7 +140,7 @@ class QuickLogActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.dialog_quick_log)
 
-        val dialogWidth = (resources.displayMetrics.widthPixels * 0.90).toInt()
+        val dialogWidth = (resources.displayMetrics.widthPixels * 0.70).toInt()
         window.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT)
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window.setDimAmount(if (isGlass) 0.75f else 0.65f)
