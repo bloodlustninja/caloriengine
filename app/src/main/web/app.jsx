@@ -777,6 +777,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             const [showCalibrate, setShowCalibrate] = useState(false);
             const [showHeatmap, setShowHeatmap] = useState(false);
             const [showBackupModal, setShowBackupModal] = useState(false);
+            const [showAllHistory, setShowAllHistory] = useState(false);
             const [backupText, setBackupText] = useState('');
             const [backupMsg, setBackupMsg] = useState('');
             const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem('cyber_onboarded') && !localStorage.getItem('cyber_stats'));
@@ -2014,9 +2015,9 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                 </div>
 
                                 <div className="macro-telemetry">
-                                    <div className="macro-item"><div className="macro-header"><span>PROTEIN</span><span>{proteinEst}G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (proteinEst / 140) * 100)}%` }}></div></div></div>
-                                    <div className="macro-item"><div className="macro-header"><span>CARBS</span><span>{carbsEst}G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (carbsEst / 220) * 100)}%` }}></div></div></div>
-                                    <div className="macro-item"><div className="macro-header"><span>FATS</span><span>{fatEst}G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (fatEst / 60) * 100)}%` }}></div></div></div>
+                                    <div className="macro-item"><div className="macro-header"><span>PROTEIN</span><span>{proteinEst}/140G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (proteinEst / 140) * 100)}%` }}></div></div></div>
+                                    <div className="macro-item"><div className="macro-header"><span>CARBS</span><span>{carbsEst}/220G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (carbsEst / 220) * 100)}%` }}></div></div></div>
+                                    <div className="macro-item"><div className="macro-header"><span>FATS</span><span>{fatEst}/60G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (fatEst / 60) * 100)}%` }}></div></div></div>
                                 </div>
 
                                 <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
@@ -2036,8 +2037,11 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                     const unitKcal = unit.items.reduce((sum, item) => sum + item.kcal, 0);
                                     if (unit.items.length === 0) {
                                         return (
-                                            <div key={unit.id} className="quiet-strip" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', marginBottom: '6px', border: '1px solid var(--border)', borderRadius: '6px', background: 'var(--surface-alt)' }}>
-                                                <span style={{ fontSize: '0.62rem', color: 'var(--primary-dim)' }}>{unit.id} // {unit.label} · 0 KCAL</span>
+                                            <div key={unit.id} className="quiet-strip" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 12px', marginBottom: '8px', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--surface-alt)' }}>
+                                                <div>
+                                                    <div style={{ fontSize: '0.66rem', color: 'var(--ink)', fontWeight: 'bold' }}>{unit.label}</div>
+                                                    <div style={{ fontSize: '0.5rem', color: 'var(--primary-dim)', marginTop: '2px' }}>{unit.id} • 0 KCAL LOGGED</div>
+                                                </div>
                                                 <TerminalButton
                                                     label="[ + LOG ]"
                                                     onClick={() => {
@@ -2073,6 +2077,30 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                         </CyberPanel>
                                     );
                                 })}
+                            </div>
+
+                            <div style={{ marginTop: '10px', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--surface)' }}>
+                                <div style={{ fontSize: '0.52rem', color: 'var(--primary-dim)', marginBottom: '8px', letterSpacing: '0.8px' }}>
+                                    QUICK_STAPLES // 1-TAP LOG TO {intakeUnits.find(u => u.id === getDefaultMealUnit())?.label || 'MEAL'}
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px' }}>
+                                    {[
+                                        { label: '+ 4 BOILED EGGS', query: '4 BOILED EGGS' },
+                                        { label: '+ 1 SCOOP WHEY', query: '1 SCOOP WHEY PROTEIN' },
+                                        { label: '+ 1 OATS & COFFEE', query: '1 OATS AND 1 BLACK COFFEE' },
+                                        { label: '+ 2 ROTI + DAL', query: '2 ROTIS AND 1 BOWL DAL' }
+                                    ].map(st => (
+                                        <button
+                                            key={st.label}
+                                            type="button"
+                                            className="terminal-button"
+                                            style={{ padding: '7px 6px', fontSize: '0.52rem', textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+                                            onClick={() => processFoodLog(st.query, getDefaultMealUnit())}
+                                        >
+                                            {st.label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                         </>
                     ) : (
@@ -2269,7 +2297,8 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                     );
                                 })()}
                                 {historyLogs.length > 0 ? (
-                                    historyLogs.slice(0, 2).map((log, idx) => (
+                                    <>
+                                    {(showAllHistory ? historyLogs : historyLogs.slice(0, 6)).map((log, idx) => (
                                         <div key={idx} style={{
                                             border: '1px solid var(--border-bright)',
                                             padding: '10px',
@@ -2288,9 +2317,22 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                 <span>MACROS: {log.protein}G P | {log.carbs}G C | {log.fats}G F</span>
                                             </div>
                                         </div>
-                                    ))
+                                    ))}
+                                    {historyLogs.length > 6 && (
+                                        <div style={{ textAlign: 'center', marginTop: '8px' }}>
+                                            <button
+                                                type="button"
+                                                className="terminal-button"
+                                                style={{ padding: '4px 10px', fontSize: '0.52rem' }}
+                                                onClick={() => setShowAllHistory(prev => !prev)}
+                                            >
+                                                {showAllHistory ? '[ SHOW LESS ]' : `[ SHOW ALL (${historyLogs.length}) ]`}
+                                            </button>
+                                        </div>
+                                    )}
+                                    </>
                                 ) : (
-                                    <div className="no-data">STATUS: NO PAST HISTORY RECORDED YET (AUTOMATICALLY ROLLS AT MIDNIGHT)</div>
+                                    <div className="no-data" style={{ padding: '16px 8px' }}>LOG TODAY TO BUILD YOUR 30-DAY TELEMETRY HISTORY...</div>
                                 )}
                             </CyberPanel>
                         </>
