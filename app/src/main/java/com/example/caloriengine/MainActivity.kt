@@ -227,16 +227,25 @@ class MainActivity : AppCompatActivity() {
 
         webView.loadUrl("file:///android_asset/index.html")
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(webView)
+        val rootContainer = android.widget.FrameLayout(this).apply {
+            addView(
+                webView,
+                android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+        }
+        setContentView(rootContainer)
         val initialTheme = getSharedPreferences("cyber_storage", Context.MODE_PRIVATE)
             .getString("cyber_theme", "GREEN") ?: "GREEN"
         syncSystemBarsForTheme(initialTheme)
-        ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { view, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val bottomInset = maxOf(sysBars.bottom, ime.bottom)
             view.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomInset)
-            insets
+            WindowInsetsCompat.CONSUMED
         }
 
         val backCallback = object : OnBackPressedCallback(true) {
