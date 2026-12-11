@@ -5,19 +5,24 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.example.caloriengine.protocol.data.ProtocolBufferDatabase
 import com.example.caloriengine.widget.GlassmorphicHudWidgetProvider
 import com.example.caloriengine.widget.MetabolicHudWidgetProvider
@@ -55,9 +60,27 @@ class MainActivity : AppCompatActivity() {
         fun saveTheme(theme: String) {
             val prefs = context.getSharedPreferences("cyber_storage", Context.MODE_PRIVATE)
             prefs.edit().putString("cyber_theme", theme).apply()
+            runOnUiThread { syncSystemBarsForTheme(theme) }
             QuickAddWidgetProvider.triggerWidgetUpdate(context)
             MetabolicHudWidgetProvider.triggerWidgetUpdate(context)
             GlassmorphicHudWidgetProvider.triggerWidgetUpdate(context)
+        }
+
+        @JavascriptInterface
+        fun hapticImpact(type: String) {
+            runOnUiThread {
+                if (!::webView.isInitialized) return@runOnUiThread
+                val flag = when (type) {
+                    "tick" -> HapticFeedbackConstants.CLOCK_TICK
+                    "confirm" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        HapticFeedbackConstants.CONFIRM
+                    } else {
+                        HapticFeedbackConstants.LONG_PRESS
+                    }
+                    else -> HapticFeedbackConstants.KEYBOARD_TAP
+                }
+                webView.performHapticFeedback(flag)
+            }
         }
 
         @JavascriptInterface
@@ -193,11 +216,51 @@ class MainActivity : AppCompatActivity() {
 
         webView.loadUrl("file:///android_asset/index.html")
         setContentView(webView)
-        window.decorView.setBackgroundColor(android.graphics.Color.parseColor("#05070A"))
+        val initialTheme = getSharedPreferences("cyber_storage", Context.MODE_PRIVATE)
+            .getString("cyber_theme", "GREEN") ?: "GREEN"
+        syncSystemBarsForTheme(initialTheme)
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             view.setPadding(sysBars.left, sysBars.top, sysBars.right, sysBars.bottom)
             insets
+        }
+
+        val backCallback = object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (!::webView.isInitialized) {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    return
+                }
+                webView.evaluateJavascript("window.handleNativeBack ? window.handleNativeBack() : false;") { result ->
+                    if (result != "true") {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, backCallback)
+    }
+
+    private fun syncSystemBarsForTheme(theme: String) {
+        val hex = when (theme) {
+            "GLASS" -> "#07080B"
+            "PURPLE" -> "#111827"
+            "BEIGE" -> "#B5B0A7"
+            else -> "#050607"
+        }
+        val colorInt = Color.parseColor(hex)
+        window.decorView.setBackgroundColor(colorInt)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = colorInt
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = colorInt
+        val isLight = theme == "BEIGE"
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = isLight
+            isAppearanceLightNavigationBars = isLight
         }
     }
 

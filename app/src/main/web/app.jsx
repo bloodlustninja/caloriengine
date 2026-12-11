@@ -291,6 +291,50 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
         const rebuildFoodKeys = () => {
             SORTED_FOOD_KEYS = Object.keys(FOOD_DB).sort((a, b) => b.length - a.length);
         };
+        const triggerHaptic = (type = 'tap') => {
+            try {
+                if (window.AndroidHost && window.AndroidHost.hapticImpact) {
+                    window.AndroidHost.hapticImpact(type);
+                }
+            } catch (e) {}
+        };
+        const previewFoodInput = (rawInput) => {
+            if (!rawInput || rawInput.trim().length < 2) return null;
+            const upper = rawInput.toUpperCase();
+            const parts = upper.split(/ AND | WITH |\+| , |,/);
+            let kcal = 0, p = 0, c = 0, f = 0, matched = 0;
+            for (const rawPart of parts) {
+                const part = parseWordToNumber(rawPart.trim());
+                if (!part) continue;
+                const wMatch = part.match(/\b(\d+(?:\.\d+)?)\s*(KG|GRAMS|GRAM|GMS|GM|G|LITERS|LITER|LITRES|LITRE|L|ML)\b/i);
+                const cMatch = part.match(/^(\d+(?:\.\d+)?)\s*(PIECES|PIECE|PCS|PC|SLICES|SLICE|SCOOPS|SCOOP|TBSP|TSP|CHAMACH|CHAMCHA|KATORIS|KATORI|VATIS|VATI|BOWLS|BOWL|CUPS|CUP|PLATES|PLATE|GLASSES|GLASS)?\b/i);
+                let grams = null, count = 1, q = part;
+                if (wMatch) {
+                    const mult = /^(KG|L|LITER|LITERS|LITRE|LITRES)$/i.test(wMatch[2]) ? 1000 : 1;
+                    grams = parseFloat(wMatch[1]) * mult;
+                    q = part.replace(wMatch[0], ' ').replace(/\s+/g, ' ').trim();
+                } else if (cMatch) {
+                    count = parseFloat(cMatch[1]);
+                    q = part.replace(cMatch[0], ' ').replace(/\s+/g, ' ').trim();
+                }
+                if (!q) continue;
+                const hitKey = FOOD_DB[q] ? q : SORTED_FOOD_KEYS.find(k => q.includes(k) || (q.length >= 3 && k.includes(q)));
+                if (hitKey && FOOD_DB[hitKey]) {
+                    const entry = FOOD_DB[hitKey];
+                    const scale = grams !== null ? (grams / 100) : ((count * (entry.unit_g || 100)) / 100);
+                    kcal += Math.round((entry.kcal || 0) * scale);
+                    p += Math.round((entry.p || 0) * scale);
+                    c += Math.round((entry.c || 0) * scale);
+                    f += Math.round((entry.f || 0) * scale);
+                    matched++;
+                }
+            }
+            const lastToken = (parts[parts.length - 1] || '').replace(/^\s*\d+(?:\.\d+)?\s*(?:G|GM|GMS|GRAMS|KG|ML|L|BOWLS?|CUPS?|PLATES?|PCS?|PIECES?)?\s*/i, '').trim();
+            const suggestions = lastToken.length >= 2
+                ? SORTED_FOOD_KEYS.filter(k => k.includes(lastToken) && k !== lastToken).slice(0, 3)
+                : [];
+            return { kcal, p, c, f, matched, suggestions };
+        };
         (function initSharedFoodDb() {
             try {
                 if (window.AndroidHost && window.AndroidHost.getFoodDbJson) {
@@ -743,6 +787,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             }, [theme]);
 
             const toggleTheme = (newTheme) => {
+                triggerHaptic('tick');
                 setTheme(newTheme);
             };
 
@@ -751,6 +796,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             });
 
             const changePage = (page) => {
+                triggerHaptic('tick');
                 setCurrentPage(page);
                 localStorage.setItem('cyber_current_page', page);
             };
@@ -813,6 +859,8 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             const [imageError, setImageError] = useState(false);
             const [showThemeModal, setShowThemeModal] = useState(false);
             const [showCalibrate, setShowCalibrate] = useState(false);
+            const [undoToast, setUndoToast] = useState(null);
+            const undoTimerRef = React.useRef(null);
             const [showHeatmap, setShowHeatmap] = useState(false);
             const [showBackupModal, setShowBackupModal] = useState(false);
             const [showAllHistory, setShowAllHistory] = useState(false);
@@ -952,6 +1000,19 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             const [activeUnitId, setActiveUnitId] = useState(null);
             const [inputValue, setInputValue] = useState('');
             const [inputError, setInputError] = useState('');
+
+            useEffect(() => {
+                window.handleNativeBack = () => {
+                    if (dialogMode !== null) { setDialogMode(null); setInputValue(''); setInputError(''); return true; }
+                    if (showThemeModal) { setShowThemeModal(false); return true; }
+                    if (showBackupModal) { setShowBackupModal(false); return true; }
+                    if (addExModalOpen) { setAddExModalOpen(false); return true; }
+                    if (prModalEx) { setPrModalEx(null); return true; }
+                    if (splitPickerDay !== null) { setSplitPickerDay(null); return true; }
+                    return false;
+                };
+                return () => { window.handleNativeBack = null; };
+            }, [dialogMode, showThemeModal, showBackupModal, addExModalOpen, prModalEx, splitPickerDay]);
 
             const getDefaultMealUnit = () => {
                 const hr = new Date().getHours();
@@ -1094,6 +1155,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             };
 
             const toggleExerciseCheck = (exId) => {
+                triggerHaptic('tap');
                 setCheckedExercises(prev => ({ ...prev, [exId]: !prev[exId] }));
             };
 
@@ -1106,6 +1168,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
 
             const executeProtocol = () => {
                 if (isProtocolExecuted) return;
+                triggerHaptic('confirm');
                 const splitBurn = getSplitBurn(activeSplit);
                 setShowHeatmap(true);
                 const todayStr = new Date().toLocaleDateString();
@@ -1240,14 +1303,39 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             };
 
             const removeItem = (unitId, itemIdx) => {
+                triggerHaptic('tap');
+                const targetUnit = intakeUnits.find(u => u.id === unitId);
+                const removedItem = targetUnit ? targetUnit.items[itemIdx] : null;
                 setIntakeUnits(prev => prev.map(unit => {
                     if (unit.id === unitId) {
                         const item = unit.items[itemIdx];
-                        setConsumed(c => Math.max(0, c - item.kcal));
+                        if (item) {
+                            setConsumed(c => Math.max(0, c - item.kcal));
+                        }
                         return { ...unit, items: unit.items.filter((_, idx) => idx !== itemIdx) };
                     }
                     return unit;
                 }));
+                if (removedItem) {
+                    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+                    setUndoToast({ unitId, itemIdx, item: removedItem });
+                    undoTimerRef.current = setTimeout(() => setUndoToast(null), 4000);
+                }
+            };
+
+            const restoreUndoItem = () => {
+                if (!undoToast) return;
+                triggerHaptic('confirm');
+                const { unitId, itemIdx, item } = undoToast;
+                setIntakeUnits(prev => prev.map(unit => {
+                    if (unit.id !== unitId) return unit;
+                    const nextItems = [...unit.items];
+                    nextItems.splice(Math.min(itemIdx, nextItems.length), 0, item);
+                    return { ...unit, items: nextItems };
+                }));
+                setConsumed(c => c + (item.kcal || 0));
+                if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+                setUndoToast(null);
             };
 
             const removeActivity = (actIdx) => {
@@ -1314,12 +1402,14 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                     setIsOnlineFetching(true);
                     try {
                         await processFoodLog(val, activeUnitId || getDefaultMealUnit());
+                        triggerHaptic('confirm');
                     } finally {
                         setIsOnlineFetching(false);
                     }
                     setDialogMode(null);
                 } else if (dialogMode === 'ACTIVITY') {
                     processActivityLog(val);
+                    triggerHaptic('confirm');
                     setDialogMode(null);
                 }
 
@@ -1568,7 +1658,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                             <div className="status-dot"></div>
                             <span>CALORIENGINE // {currentPage}</span>
                         </div>
-                        <div>SYS_VER: 3.0 // {themeLabel}</div>
+                        <div>SYS_VER: 3.1 // {themeLabel}</div>
                     </div>
 
                     {currentPage === 'PROTOCOL' ? (
@@ -2301,13 +2391,13 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 9px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--surface)', fontSize: '0.56rem', gap: '8px' }}>
                                                 <div>
                                                     <div style={{ color: 'var(--primary-dim)', fontSize: '0.48rem' }}>WEEKLY NET BALANCE</div>
-                                                    <div style={{ color: netDiff <= 0 ? 'var(--tier-beg)' : 'var(--warning)', fontWeight: 'bold', marginTop: '2px' }}>
+                                                    <div style={{ color: netDiff <= 0 ? (theme === 'GLASS' ? '#34D399' : 'var(--tier-beg)') : (theme === 'GLASS' ? '#FBBF24' : 'var(--warning)'), fontWeight: 'bold', marginTop: '2px' }}>
                                                         {netDiff > 0 ? `+${netDiff}` : netDiff} KCAL ({netDiff > 0 ? `+${estKg}` : estKg} KG)
                                                     </div>
                                                 </div>
                                                 <div style={{ textAlign: 'right' }}>
                                                     <div style={{ color: 'var(--primary-dim)', fontSize: '0.48rem' }}>PROTEIN ≥ {protTarget}G</div>
-                                                    <div style={{ color: 'var(--accent)', fontWeight: 'bold', marginTop: '2px' }}>
+                                                    <div style={{ color: theme === 'GLASS' ? '#F87171' : 'var(--accent)', fontWeight: 'bold', marginTop: '2px' }}>
                                                         {protHits}/{Math.max(1, loggedDays.length)} DAYS HIT
                                                     </div>
                                                 </div>
@@ -2617,9 +2707,12 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                         </div>
                     )}
 
-                    {dialogMode !== null && (
-                        <div className="terminal-overlay">
+                    {dialogMode !== null && (() => {
+                        const foodPreview = dialogMode === 'FOOD' ? previewFoodInput(inputValue) : null;
+                        return (
+                        <div className={dialogMode === 'FOOD' ? 'terminal-overlay sheet-overlay' : 'terminal-overlay'}>
                             <div className="terminal-dialog">
+                                {dialogMode === 'FOOD' && <div className="sheet-handle" />}
                                 <div className="prompt">
                                     &gt; {
                                         dialogMode === 'METRIC_WGT' ? 'UPDATE WEIGHT (KG):' :
@@ -2660,6 +2753,36 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                         </button>
                                     )}
                                 </div>
+                                {dialogMode === 'FOOD' && foodPreview && foodPreview.matched > 0 && (
+                                    <div className="live-preview-pill">
+                                        <span>EST: {foodPreview.kcal} KCAL</span>
+                                        <span style={{ color: 'var(--primary-dim)' }}>
+                                            {foodPreview.p}G P • {foodPreview.c}G C • {foodPreview.f}G F
+                                        </span>
+                                    </div>
+                                )}
+                                {dialogMode === 'FOOD' && foodPreview && foodPreview.suggestions.length > 0 && (
+                                    <div className="autocomplete-row">
+                                        {foodPreview.suggestions.map(sug => (
+                                            <button
+                                                key={sug}
+                                                type="button"
+                                                className="autocomplete-chip"
+                                                onClick={() => {
+                                                    triggerHaptic('tick');
+                                                    const parts = inputValue.split(',');
+                                                    const last = parts[parts.length - 1] || '';
+                                                    const prefixMatch = last.match(/^(\s*\d+(?:\.\d+)?\s*(?:G|GM|GMS|GRAMS|KG|ML|L|BOWLS?|CUPS?|PLATES?|PCS?|PIECES?)?\s*)/i);
+                                                    const qtyPrefix = prefixMatch ? prefixMatch[1] : '';
+                                                    parts[parts.length - 1] = (parts.length > 1 ? ' ' : '') + qtyPrefix + sug;
+                                                    setInputValue(parts.join(','));
+                                                }}
+                                            >
+                                                + {sug}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                                 {dialogMode === 'FOOD' && (
                                     <div style={{ display: 'flex', gap: '6px', marginTop: '10px', flexWrap: 'wrap' }}>
                                         {[
@@ -2709,7 +2832,8 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                 </div>
                             </div>
                         </div>
-                    )}
+                        );
+                    })()}
 
                     {addExModalOpen && (
                         <div className="terminal-overlay">
@@ -2769,6 +2893,22 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                     <TerminalButton label="[ SAVE PR ]" onClick={handleSavePr} />
                                 </div>
                             </div>
+                        </div>
+                    )}
+
+                    {undoToast && (
+                        <div className="undo-toast">
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                REMOVED: {undoToast.item.name} ({undoToast.item.kcal} KCAL)
+                            </span>
+                            <button
+                                type="button"
+                                className="terminal-button"
+                                style={{ padding: '4px 10px', fontSize: '0.58rem', flexShrink: 0 }}
+                                onClick={restoreUndoItem}
+                            >
+                                [ UNDO ]
+                            </button>
                         </div>
                     )}
 

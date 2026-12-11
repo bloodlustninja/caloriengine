@@ -580,6 +580,61 @@ let SORTED_FOOD_KEYS = [];
 const rebuildFoodKeys = () => {
   SORTED_FOOD_KEYS = Object.keys(FOOD_DB).sort((a, b) => b.length - a.length);
 };
+const triggerHaptic = (type = 'tap') => {
+  try {
+    if (window.AndroidHost && window.AndroidHost.hapticImpact) {
+      window.AndroidHost.hapticImpact(type);
+    }
+  } catch (e) {}
+};
+const previewFoodInput = rawInput => {
+  if (!rawInput || rawInput.trim().length < 2) return null;
+  const upper = rawInput.toUpperCase();
+  const parts = upper.split(/ AND | WITH |\+| , |,/);
+  let kcal = 0,
+    p = 0,
+    c = 0,
+    f = 0,
+    matched = 0;
+  for (const rawPart of parts) {
+    const part = parseWordToNumber(rawPart.trim());
+    if (!part) continue;
+    const wMatch = part.match(/\b(\d+(?:\.\d+)?)\s*(KG|GRAMS|GRAM|GMS|GM|G|LITERS|LITER|LITRES|LITRE|L|ML)\b/i);
+    const cMatch = part.match(/^(\d+(?:\.\d+)?)\s*(PIECES|PIECE|PCS|PC|SLICES|SLICE|SCOOPS|SCOOP|TBSP|TSP|CHAMACH|CHAMCHA|KATORIS|KATORI|VATIS|VATI|BOWLS|BOWL|CUPS|CUP|PLATES|PLATE|GLASSES|GLASS)?\b/i);
+    let grams = null,
+      count = 1,
+      q = part;
+    if (wMatch) {
+      const mult = /^(KG|L|LITER|LITERS|LITRE|LITRES)$/i.test(wMatch[2]) ? 1000 : 1;
+      grams = parseFloat(wMatch[1]) * mult;
+      q = part.replace(wMatch[0], ' ').replace(/\s+/g, ' ').trim();
+    } else if (cMatch) {
+      count = parseFloat(cMatch[1]);
+      q = part.replace(cMatch[0], ' ').replace(/\s+/g, ' ').trim();
+    }
+    if (!q) continue;
+    const hitKey = FOOD_DB[q] ? q : SORTED_FOOD_KEYS.find(k => q.includes(k) || q.length >= 3 && k.includes(q));
+    if (hitKey && FOOD_DB[hitKey]) {
+      const entry = FOOD_DB[hitKey];
+      const scale = grams !== null ? grams / 100 : count * (entry.unit_g || 100) / 100;
+      kcal += Math.round((entry.kcal || 0) * scale);
+      p += Math.round((entry.p || 0) * scale);
+      c += Math.round((entry.c || 0) * scale);
+      f += Math.round((entry.f || 0) * scale);
+      matched++;
+    }
+  }
+  const lastToken = (parts[parts.length - 1] || '').replace(/^\s*\d+(?:\.\d+)?\s*(?:G|GM|GMS|GRAMS|KG|ML|L|BOWLS?|CUPS?|PLATES?|PCS?|PIECES?)?\s*/i, '').trim();
+  const suggestions = lastToken.length >= 2 ? SORTED_FOOD_KEYS.filter(k => k.includes(lastToken) && k !== lastToken).slice(0, 3) : [];
+  return {
+    kcal,
+    p,
+    c,
+    f,
+    matched,
+    suggestions
+  };
+};
 (function initSharedFoodDb() {
   try {
     if (window.AndroidHost && window.AndroidHost.getFoodDbJson) {
@@ -1355,12 +1410,14 @@ function App() {
     }
   }, [theme]);
   const toggleTheme = newTheme => {
+    triggerHaptic('tick');
     setTheme(newTheme);
   };
   const [currentPage, setCurrentPage] = useState(() => {
     return localStorage.getItem('cyber_current_page') || 'NUTRITION';
   });
   const changePage = page => {
+    triggerHaptic('tick');
     setCurrentPage(page);
     localStorage.setItem('cyber_current_page', page);
   };
@@ -1428,6 +1485,8 @@ function App() {
   const [imageError, setImageError] = useState(false);
   const [showThemeModal, setShowThemeModal] = useState(false);
   const [showCalibrate, setShowCalibrate] = useState(false);
+  const [undoToast, setUndoToast] = useState(null);
+  const undoTimerRef = React.useRef(null);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [showBackupModal, setShowBackupModal] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
@@ -1573,6 +1632,40 @@ function App() {
   const [activeUnitId, setActiveUnitId] = useState(null);
   const [inputValue, setInputValue] = useState('');
   const [inputError, setInputError] = useState('');
+  useEffect(() => {
+    window.handleNativeBack = () => {
+      if (dialogMode !== null) {
+        setDialogMode(null);
+        setInputValue('');
+        setInputError('');
+        return true;
+      }
+      if (showThemeModal) {
+        setShowThemeModal(false);
+        return true;
+      }
+      if (showBackupModal) {
+        setShowBackupModal(false);
+        return true;
+      }
+      if (addExModalOpen) {
+        setAddExModalOpen(false);
+        return true;
+      }
+      if (prModalEx) {
+        setPrModalEx(null);
+        return true;
+      }
+      if (splitPickerDay !== null) {
+        setSplitPickerDay(null);
+        return true;
+      }
+      return false;
+    };
+    return () => {
+      window.handleNativeBack = null;
+    };
+  }, [dialogMode, showThemeModal, showBackupModal, addExModalOpen, prModalEx, splitPickerDay]);
   const getDefaultMealUnit = () => {
     const hr = new Date().getHours();
     if (hr < 11) return 'UNIT_01';
@@ -1713,6 +1806,7 @@ function App() {
     setQuoteIdx(prev => (prev + 1) % QUOTES.length);
   };
   const toggleExerciseCheck = exId => {
+    triggerHaptic('tap');
     setCheckedExercises(prev => ({
       ...prev,
       [exId]: !prev[exId]
@@ -1726,6 +1820,7 @@ function App() {
   };
   const executeProtocol = () => {
     if (isProtocolExecuted) return;
+    triggerHaptic('confirm');
     const splitBurn = getSplitBurn(activeSplit);
     setShowHeatmap(true);
     const todayStr = new Date().toLocaleDateString();
@@ -1875,10 +1970,15 @@ function App() {
     }
   };
   const removeItem = (unitId, itemIdx) => {
+    triggerHaptic('tap');
+    const targetUnit = intakeUnits.find(u => u.id === unitId);
+    const removedItem = targetUnit ? targetUnit.items[itemIdx] : null;
     setIntakeUnits(prev => prev.map(unit => {
       if (unit.id === unitId) {
         const item = unit.items[itemIdx];
-        setConsumed(c => Math.max(0, c - item.kcal));
+        if (item) {
+          setConsumed(c => Math.max(0, c - item.kcal));
+        }
         return {
           ...unit,
           items: unit.items.filter((_, idx) => idx !== itemIdx)
@@ -1886,6 +1986,36 @@ function App() {
       }
       return unit;
     }));
+    if (removedItem) {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      setUndoToast({
+        unitId,
+        itemIdx,
+        item: removedItem
+      });
+      undoTimerRef.current = setTimeout(() => setUndoToast(null), 4000);
+    }
+  };
+  const restoreUndoItem = () => {
+    if (!undoToast) return;
+    triggerHaptic('confirm');
+    const {
+      unitId,
+      itemIdx,
+      item
+    } = undoToast;
+    setIntakeUnits(prev => prev.map(unit => {
+      if (unit.id !== unitId) return unit;
+      const nextItems = [...unit.items];
+      nextItems.splice(Math.min(itemIdx, nextItems.length), 0, item);
+      return {
+        ...unit,
+        items: nextItems
+      };
+    }));
+    setConsumed(c => c + (item.kcal || 0));
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoToast(null);
   };
   const removeActivity = actIdx => {
     setActivities(prev => {
@@ -1960,12 +2090,14 @@ function App() {
       setIsOnlineFetching(true);
       try {
         await processFoodLog(val, activeUnitId || getDefaultMealUnit());
+        triggerHaptic('confirm');
       } finally {
         setIsOnlineFetching(false);
       }
       setDialogMode(null);
     } else if (dialogMode === 'ACTIVITY') {
       processActivityLog(val);
+      triggerHaptic('confirm');
       setDialogMode(null);
     }
     setInputError('');
@@ -2180,7 +2312,7 @@ function App() {
     className: "hud-status"
   }, /*#__PURE__*/React.createElement("div", {
     className: "status-dot"
-  }), /*#__PURE__*/React.createElement("span", null, "CALORIENGINE // ", currentPage)), /*#__PURE__*/React.createElement("div", null, "SYS_VER: 3.0 // ", themeLabel)), currentPage === 'PROTOCOL' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
+  }), /*#__PURE__*/React.createElement("span", null, "CALORIENGINE // ", currentPage)), /*#__PURE__*/React.createElement("div", null, "SYS_VER: 3.1 // ", themeLabel)), currentPage === 'PROTOCOL' ? /*#__PURE__*/React.createElement(React.Fragment, null, /*#__PURE__*/React.createElement("div", {
     className: "quiet-strip",
     style: {
       display: 'flex',
@@ -3360,7 +3492,7 @@ function App() {
       }
     }, "WEEKLY NET BALANCE"), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: netDiff <= 0 ? 'var(--tier-beg)' : 'var(--warning)',
+        color: netDiff <= 0 ? theme === 'GLASS' ? '#34D399' : 'var(--tier-beg)' : theme === 'GLASS' ? '#FBBF24' : 'var(--warning)',
         fontWeight: 'bold',
         marginTop: '2px'
       }
@@ -3375,7 +3507,7 @@ function App() {
       }
     }, "PROTEIN \u2265 ", protTarget, "G"), /*#__PURE__*/React.createElement("div", {
       style: {
-        color: 'var(--accent)',
+        color: theme === 'GLASS' ? '#F87171' : 'var(--accent)',
         fontWeight: 'bold',
         marginTop: '2px'
       }
@@ -3853,104 +3985,130 @@ function App() {
   }), customSplitName.trim() && /*#__PURE__*/React.createElement(TerminalButton, {
     label: "[ SAVE CUSTOM NAME ]",
     onClick: () => handleUpdateSplit(splitPickerDay, customSplitName.toUpperCase().trim())
-  })))), dialogMode !== null && /*#__PURE__*/React.createElement("div", {
-    className: "terminal-overlay"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "terminal-dialog"
-  }, /*#__PURE__*/React.createElement("div", {
-    className: "prompt"
-  }, "> ", dialogMode === 'METRIC_WGT' ? 'UPDATE WEIGHT (KG):' : dialogMode === 'METRIC_HGT' ? 'UPDATE HEIGHT (CM):' : dialogMode === 'METRIC_AGE' ? 'UPDATE AGE:' : dialogMode === 'METRIC_GEN' ? 'UPDATE GENDER (M/F):' : dialogMode === 'ACTIVITY' ? 'ENTER ACTIVITY (E.G. 1HR GYM):' : 'ENTER FOOD INTAKE (E.G. 50G MILKY BAR OR 200G CHICKEN):', " ", /*#__PURE__*/React.createElement("span", {
-    className: "cursor"
-  }, "_")), /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px'
-    }
-  }, /*#__PURE__*/React.createElement("input", {
-    autoFocus: true,
-    className: "terminal-input",
-    style: {
-      flex: 1
-    },
-    value: inputValue,
-    onChange: e => {
-      setInputValue(e.target.value);
-      if (inputError) setInputError('');
-    },
-    onKeyDown: handleModalSubmit,
-    disabled: isOnlineFetching,
-    placeholder: dialogMode === 'METRIC_WGT' ? "E.G. 75" : dialogMode === 'METRIC_HGT' ? "E.G. 180" : dialogMode === 'METRIC_AGE' ? "E.G. 26" : dialogMode === 'METRIC_GEN' ? "E.G. M" : dialogMode === 'ACTIVITY' ? "E.G. 1HR GYM OR 30MIN RUN" : "50G OATS, 2 EGGS"
-  }), (dialogMode === 'FOOD' || dialogMode === 'ACTIVITY') && /*#__PURE__*/React.createElement("button", {
-    type: "button",
-    className: `terminal-button ${isListening ? 'active' : ''}`,
-    style: {
-      padding: '6px 10px',
-      fontSize: '0.72rem'
-    },
-    onClick: triggerVoiceInput,
-    title: "Voice-to-Log"
-  }, isListening ? '...' : /*#__PURE__*/React.createElement(IconMic, null))), dialogMode === 'FOOD' && /*#__PURE__*/React.createElement("div", {
-    style: {
-      display: 'flex',
-      gap: '6px',
-      marginTop: '10px',
-      flexWrap: 'wrap'
-    }
-  }, [{
-    id: 'UNIT_01',
-    short: 'BRK'
-  }, {
-    id: 'UNIT_02',
-    short: 'LUN'
-  }, {
-    id: 'UNIT_03',
-    short: 'SNK'
-  }, {
-    id: 'UNIT_04',
-    short: 'DIN'
-  }].map(slot => {
-    const currentSlot = activeUnitId || getDefaultMealUnit();
-    const isSlotActive = currentSlot === slot.id;
-    return /*#__PURE__*/React.createElement("button", {
-      key: slot.id,
-      type: "button",
-      className: `terminal-button ${isSlotActive ? 'active' : ''}`,
+  })))), dialogMode !== null && (() => {
+    const foodPreview = dialogMode === 'FOOD' ? previewFoodInput(inputValue) : null;
+    return /*#__PURE__*/React.createElement("div", {
+      className: dialogMode === 'FOOD' ? 'terminal-overlay sheet-overlay' : 'terminal-overlay'
+    }, /*#__PURE__*/React.createElement("div", {
+      className: "terminal-dialog"
+    }, dialogMode === 'FOOD' && /*#__PURE__*/React.createElement("div", {
+      className: "sheet-handle"
+    }), /*#__PURE__*/React.createElement("div", {
+      className: "prompt"
+    }, "> ", dialogMode === 'METRIC_WGT' ? 'UPDATE WEIGHT (KG):' : dialogMode === 'METRIC_HGT' ? 'UPDATE HEIGHT (CM):' : dialogMode === 'METRIC_AGE' ? 'UPDATE AGE:' : dialogMode === 'METRIC_GEN' ? 'UPDATE GENDER (M/F):' : dialogMode === 'ACTIVITY' ? 'ENTER ACTIVITY (E.G. 1HR GYM):' : 'ENTER FOOD INTAKE (E.G. 50G MILKY BAR OR 200G CHICKEN):', " ", /*#__PURE__*/React.createElement("span", {
+      className: "cursor"
+    }, "_")), /*#__PURE__*/React.createElement("div", {
       style: {
-        padding: '4px 8px',
-        fontSize: '0.58rem'
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px'
+      }
+    }, /*#__PURE__*/React.createElement("input", {
+      autoFocus: true,
+      className: "terminal-input",
+      style: {
+        flex: 1
       },
-      onClick: () => setActiveUnitId(slot.id)
-    }, "[", slot.short, "]");
-  })), inputError && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: '0.62rem',
-      color: 'var(--alert)',
-      marginTop: '8px',
-      fontWeight: 'bold'
-    }
-  }, inputError), isOnlineFetching && /*#__PURE__*/React.createElement("div", {
-    style: {
-      fontSize: '0.6rem',
-      color: 'var(--warning)',
-      marginTop: '8px',
-      letterSpacing: '1px'
-    }
-  }, "[ FETCHING LIVE ONLINE NUTRITIONAL TELEMETRY... ]"), /*#__PURE__*/React.createElement("div", {
-    className: "dialog-actions"
-  }, /*#__PURE__*/React.createElement(TerminalButton, {
-    label: "ABORT",
-    onClick: () => {
-      setDialogMode(null);
-      setInputValue('');
-      setInputError('');
-    },
-    disabled: isOnlineFetching
-  }), /*#__PURE__*/React.createElement(TerminalButton, {
-    label: isOnlineFetching ? "[ SEARCHING... ]" : dialogMode === 'ACTIVITY' ? "[ LOG ACTIVITY ]" : dialogMode.startsWith('METRIC_') ? "[ UPDATE ]" : "[ LOG INTAKE ]",
-    onClick: submitDialogForm,
-    disabled: isOnlineFetching
-  })))), addExModalOpen && /*#__PURE__*/React.createElement("div", {
+      value: inputValue,
+      onChange: e => {
+        setInputValue(e.target.value);
+        if (inputError) setInputError('');
+      },
+      onKeyDown: handleModalSubmit,
+      disabled: isOnlineFetching,
+      placeholder: dialogMode === 'METRIC_WGT' ? "E.G. 75" : dialogMode === 'METRIC_HGT' ? "E.G. 180" : dialogMode === 'METRIC_AGE' ? "E.G. 26" : dialogMode === 'METRIC_GEN' ? "E.G. M" : dialogMode === 'ACTIVITY' ? "E.G. 1HR GYM OR 30MIN RUN" : "50G OATS, 2 EGGS"
+    }), (dialogMode === 'FOOD' || dialogMode === 'ACTIVITY') && /*#__PURE__*/React.createElement("button", {
+      type: "button",
+      className: `terminal-button ${isListening ? 'active' : ''}`,
+      style: {
+        padding: '6px 10px',
+        fontSize: '0.72rem'
+      },
+      onClick: triggerVoiceInput,
+      title: "Voice-to-Log"
+    }, isListening ? '...' : /*#__PURE__*/React.createElement(IconMic, null))), dialogMode === 'FOOD' && foodPreview && foodPreview.matched > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "live-preview-pill"
+    }, /*#__PURE__*/React.createElement("span", null, "EST: ", foodPreview.kcal, " KCAL"), /*#__PURE__*/React.createElement("span", {
+      style: {
+        color: 'var(--primary-dim)'
+      }
+    }, foodPreview.p, "G P \u2022 ", foodPreview.c, "G C \u2022 ", foodPreview.f, "G F")), dialogMode === 'FOOD' && foodPreview && foodPreview.suggestions.length > 0 && /*#__PURE__*/React.createElement("div", {
+      className: "autocomplete-row"
+    }, foodPreview.suggestions.map(sug => /*#__PURE__*/React.createElement("button", {
+      key: sug,
+      type: "button",
+      className: "autocomplete-chip",
+      onClick: () => {
+        triggerHaptic('tick');
+        const parts = inputValue.split(',');
+        const last = parts[parts.length - 1] || '';
+        const prefixMatch = last.match(/^(\s*\d+(?:\.\d+)?\s*(?:G|GM|GMS|GRAMS|KG|ML|L|BOWLS?|CUPS?|PLATES?|PCS?|PIECES?)?\s*)/i);
+        const qtyPrefix = prefixMatch ? prefixMatch[1] : '';
+        parts[parts.length - 1] = (parts.length > 1 ? ' ' : '') + qtyPrefix + sug;
+        setInputValue(parts.join(','));
+      }
+    }, "+ ", sug))), dialogMode === 'FOOD' && /*#__PURE__*/React.createElement("div", {
+      style: {
+        display: 'flex',
+        gap: '6px',
+        marginTop: '10px',
+        flexWrap: 'wrap'
+      }
+    }, [{
+      id: 'UNIT_01',
+      short: 'BRK'
+    }, {
+      id: 'UNIT_02',
+      short: 'LUN'
+    }, {
+      id: 'UNIT_03',
+      short: 'SNK'
+    }, {
+      id: 'UNIT_04',
+      short: 'DIN'
+    }].map(slot => {
+      const currentSlot = activeUnitId || getDefaultMealUnit();
+      const isSlotActive = currentSlot === slot.id;
+      return /*#__PURE__*/React.createElement("button", {
+        key: slot.id,
+        type: "button",
+        className: `terminal-button ${isSlotActive ? 'active' : ''}`,
+        style: {
+          padding: '4px 8px',
+          fontSize: '0.58rem'
+        },
+        onClick: () => setActiveUnitId(slot.id)
+      }, "[", slot.short, "]");
+    })), inputError && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: '0.62rem',
+        color: 'var(--alert)',
+        marginTop: '8px',
+        fontWeight: 'bold'
+      }
+    }, inputError), isOnlineFetching && /*#__PURE__*/React.createElement("div", {
+      style: {
+        fontSize: '0.6rem',
+        color: 'var(--warning)',
+        marginTop: '8px',
+        letterSpacing: '1px'
+      }
+    }, "[ FETCHING LIVE ONLINE NUTRITIONAL TELEMETRY... ]"), /*#__PURE__*/React.createElement("div", {
+      className: "dialog-actions"
+    }, /*#__PURE__*/React.createElement(TerminalButton, {
+      label: "ABORT",
+      onClick: () => {
+        setDialogMode(null);
+        setInputValue('');
+        setInputError('');
+      },
+      disabled: isOnlineFetching
+    }), /*#__PURE__*/React.createElement(TerminalButton, {
+      label: isOnlineFetching ? "[ SEARCHING... ]" : dialogMode === 'ACTIVITY' ? "[ LOG ACTIVITY ]" : dialogMode.startsWith('METRIC_') ? "[ UPDATE ]" : "[ LOG INTAKE ]",
+      onClick: submitDialogForm,
+      disabled: isOnlineFetching
+    }))));
+  })(), addExModalOpen && /*#__PURE__*/React.createElement("div", {
     className: "terminal-overlay"
   }, /*#__PURE__*/React.createElement("div", {
     className: "terminal-dialog"
@@ -4033,7 +4191,24 @@ function App() {
   }), /*#__PURE__*/React.createElement(TerminalButton, {
     label: "[ SAVE PR ]",
     onClick: handleSavePr
-  })))), /*#__PURE__*/React.createElement("div", {
+  })))), undoToast && /*#__PURE__*/React.createElement("div", {
+    className: "undo-toast"
+  }, /*#__PURE__*/React.createElement("span", {
+    style: {
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap'
+    }
+  }, "REMOVED: ", undoToast.item.name, " (", undoToast.item.kcal, " KCAL)"), /*#__PURE__*/React.createElement("button", {
+    type: "button",
+    className: "terminal-button",
+    style: {
+      padding: '4px 10px',
+      fontSize: '0.58rem',
+      flexShrink: 0
+    },
+    onClick: restoreUndoItem
+  }, "[ UNDO ]")), /*#__PURE__*/React.createElement("div", {
     className: "bottom-dock"
   }, /*#__PURE__*/React.createElement("button", {
     className: `terminal-button ${currentPage === 'PROTOCOL' ? 'active' : ''}`,

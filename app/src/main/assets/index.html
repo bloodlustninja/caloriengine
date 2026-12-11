@@ -7,6 +7,22 @@
     <script src="vendor/react.production.min.js"></script>
     <script src="vendor/react-dom.production.min.js"></script>
     <style>
+        @font-face {
+            font-family: 'JetBrains Mono';
+            src: url('fonts/JetBrainsMono-Regular.woff2') format('woff2');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'JetBrains Mono';
+            src: url('fonts/JetBrainsMono-Bold.woff2') format('woff2');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+
         :root {
             --bg: #050607;
             --primary: #00ff66;
@@ -88,6 +104,7 @@
             background-size: 100% 100%, 20px 20px, 20px 20px;
             color: var(--primary);
             font-family: var(--font);
+            font-variant-numeric: tabular-nums;
             text-transform: uppercase;
             overflow-x: hidden;
             position: relative;
@@ -219,6 +236,26 @@
         @keyframes dialogEnter {
             from { opacity: 0; transform: translateY(14px) scale(0.98); }
             to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes sheetUp {
+            from { opacity: 0; transform: translateY(28px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes checkPop {
+            0% { transform: scale(0.84); }
+            60% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes tabEnter {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tab-stage {
+            animation: tabEnter 0.14s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
 
         @keyframes prSweep {
@@ -692,7 +729,7 @@
             height: 100%;
             background: var(--primary) !important;
             box-shadow: 0 0 8px var(--glow);
-            transition: width 0.3s ease;
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .progress-container { margin-top: 1rem; }
@@ -1030,6 +1067,7 @@
             background: var(--primary);
             border-color: var(--primary);
             color: var(--bg);
+            animation: checkPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         body.theme-beige .custom-checkbox.checked {
@@ -1079,6 +1117,112 @@
         .activity-theme-trigger:hover, .activity-theme-trigger:active {
             border-color: var(--primary);
             box-shadow: 0 0 8px var(--glow);
+        }
+
+        .terminal-overlay.sheet-overlay {
+            align-items: flex-end;
+            padding: 0;
+        }
+
+        .terminal-overlay.sheet-overlay .terminal-dialog {
+            max-width: 520px;
+            border-bottom: none;
+            padding: 12px 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+            animation: sheetUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        body.theme-glass .terminal-overlay.sheet-overlay .terminal-dialog {
+            border-radius: 18px 18px 0 0;
+        }
+
+        body.theme-purple .terminal-overlay.sheet-overlay .terminal-dialog {
+            border-radius: 16px 16px 0 0;
+        }
+
+        body.theme-beige .terminal-overlay.sheet-overlay .terminal-dialog {
+            border-radius: 4px 4px 0 0;
+            box-shadow: 0 -4px 0 #1A1A1A;
+        }
+
+        .sheet-handle {
+            width: 36px;
+            height: 4px;
+            border-radius: 999px;
+            background: var(--border-bright);
+            margin: 0 auto 12px;
+            opacity: 0.7;
+        }
+
+        .live-preview-pill {
+            margin-top: 8px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            border: 1px dashed var(--border-bright);
+            background: var(--surface-alt);
+            font-size: 0.58rem;
+            color: var(--primary);
+            letter-spacing: 0.04em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .autocomplete-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .autocomplete-chip {
+            background: var(--surface-alt);
+            border: 1px solid var(--border-bright);
+            color: var(--primary);
+            font-family: var(--font);
+            font-size: 0.56rem;
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: transform 0.1s ease, border-color 0.15s ease;
+        }
+
+        .autocomplete-chip:active {
+            transform: scale(0.95);
+        }
+
+        .undo-toast {
+            position: fixed;
+            left: 0;
+            right: 0;
+            margin: 0 auto;
+            bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+            width: calc(100% - 32px);
+            max-width: 480px;
+            box-sizing: border-box;
+            z-index: 95;
+            background: rgba(14, 17, 24, 0.94);
+            border: 1px solid var(--border-bright);
+            color: var(--ink);
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.62rem;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(14px);
+            animation: sheetUp 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        body.theme-beige .undo-toast {
+            background: #E2DDD5;
+            border: 2px solid #1A1A1A;
+            border-radius: 2px;
+            color: #1A1A1A;
+            box-shadow: 3px 3px 0 #1A1A1A;
         }
     </style>
 </head>
