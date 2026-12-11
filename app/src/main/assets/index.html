@@ -1122,6 +1122,13 @@
         .terminal-overlay.sheet-overlay {
             align-items: flex-end;
             padding: 0;
+            background: rgba(0, 0, 0, 0.42);
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+        }
+
+        body.theme-beige .terminal-overlay.sheet-overlay {
+            background: rgba(26, 26, 26, 0.24);
         }
 
         .terminal-overlay.sheet-overlay .terminal-dialog {
