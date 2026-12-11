@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.caloriengine"
         minSdk = 24
         targetSdk = 37
-        versionCode = 17
-        versionName = "3.1.7"
+        versionCode = 18
+        versionName = "3.1.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

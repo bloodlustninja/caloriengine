@@ -4,11 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="center"
-    android:layout_margin="24dp"
     android:background="@drawable/widget_bg"
     android:elevation="12dp"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:padding="22dp">
 
     <!-- Header Prompt -->
     <TextView
@@ -25,7 +24,7 @@
         android:id="@+id/dialog_subtitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:fontFamily="monospace"
         android:text="ENTER INTAKE (E.G. 2 ROTI AND DAL):"
         android:textColor="#008837"
@@ -46,27 +45,27 @@
             android:layout_weight="1"
             android:background="@drawable/widget_btn_bg"
             android:fontFamily="monospace"
-            android:hint="E.G. 200G CHICKEN OR 2 ROTI"
+            android:hint="50g oats, 2 eggs"
             android:textColorHint="#005522"
             android:imeOptions="actionDone"
-            android:inputType="textCapCharacters"
-            android:padding="12dp"
+            android:inputType="text"
+            android:padding="13dp"
             android:textColor="#00FF66"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
-        <TextView
+        <ImageView
             android:id="@+id/dialog_btn_mic"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/widget_btn_bg"
             android:clickable="true"
             android:contentDescription="Voice log"
             android:focusable="true"
-            android:gravity="center"
-            android:text="🎙️"
-            android:textSize="18sp" />
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_mic" />
 
     </LinearLayout>
 

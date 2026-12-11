@@ -13,6 +13,7 @@ import android.view.Window
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -127,8 +128,10 @@ class QuickLogActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val prefs = getSharedPreferences("cyber_storage", Context.MODE_PRIVATE)
+        val activeTheme = prefs.getString("cyber_theme", "GREEN") ?: "GREEN"
         val extraStyle = intent.getStringExtra("EXTRA_STYLE")
-        val isGlass = extraStyle == "GLASS"
+        val isGlass = extraStyle == "GLASS" || activeTheme == "GLASS"
 
         if (isGlass) {
             supportRequestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -137,18 +140,16 @@ class QuickLogActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.dialog_quick_log)
 
-        if (isGlass) {
-            window.setDimAmount(0.45f)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                window.attributes = window.attributes.apply {
-                    blurBehindRadius = 24
-                }
+        val dialogWidth = (resources.displayMetrics.widthPixels * 0.90).toInt()
+        window.setLayout(dialogWidth, WindowManager.LayoutParams.WRAP_CONTENT)
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setDimAmount(if (isGlass) 0.75f else 0.65f)
+        if (isGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            window.attributes = window.attributes.apply {
+                blurBehindRadius = 28
             }
         }
-
-        val prefs = getSharedPreferences("cyber_storage", Context.MODE_PRIVATE)
-        val activeTheme = prefs.getString("cyber_theme", "GREEN") ?: "GREEN"
 
         val rootLayout = findViewById<View>(R.id.dialog_root_layout)
         val mealName = intent.getStringExtra("QUICK_LOG_MEAL") ?: getAutoMealName()
@@ -156,7 +157,7 @@ class QuickLogActivity : AppCompatActivity() {
         val subtitle = findViewById<TextView>(R.id.dialog_subtitle)
         val inputEdit = findViewById<EditText>(R.id.dialog_input_edit)
         dialogInputEdit = inputEdit
-        val btnMic = findViewById<TextView>(R.id.dialog_btn_mic)
+        val btnMic = findViewById<ImageView>(R.id.dialog_btn_mic)
         val btnCancel = findViewById<TextView>(R.id.dialog_btn_cancel)
         val btnSubmit = findViewById<TextView>(R.id.dialog_btn_submit)
 
@@ -165,6 +166,7 @@ class QuickLogActivity : AppCompatActivity() {
             rootLayout?.setBackgroundResource(R.drawable.dialog_bg_glass)
             inputEdit.setBackgroundResource(R.drawable.dialog_input_bg_glass)
             btnMic?.setBackgroundResource(R.drawable.dialog_input_bg_glass)
+            btnMic?.setColorFilter(Color.parseColor("#F2F2F2"))
             btnSubmit.setBackgroundResource(R.drawable.dialog_btn_bg_glass_red)
             btnCancel.background = null
 
@@ -208,6 +210,7 @@ class QuickLogActivity : AppCompatActivity() {
                     inputEdit.setHintTextColor(Color.parseColor("#8093C5FD"))
                     btnSubmit.setTextColor(Color.parseColor("#FFFFFF"))
                     btnCancel.setTextColor(Color.parseColor("#F43F5E"))
+                    btnMic?.setColorFilter(Color.parseColor("#FFFFFF"))
                 }
                 "BEIGE" -> {
                     rootLayout?.setBackgroundResource(R.drawable.widget_bg_beige)
@@ -222,6 +225,7 @@ class QuickLogActivity : AppCompatActivity() {
                     inputEdit.setHintTextColor(Color.parseColor("#777777"))
                     btnSubmit.setTextColor(Color.parseColor("#FFFFFF"))
                     btnCancel.setTextColor(Color.parseColor("#FF8C00"))
+                    btnMic?.setColorFilter(Color.parseColor("#FFFFFF"))
                 }
                 else -> {
                     rootLayout?.setBackgroundResource(R.drawable.widget_bg)
@@ -236,6 +240,7 @@ class QuickLogActivity : AppCompatActivity() {
                     inputEdit.setHintTextColor(Color.parseColor("#005522"))
                     btnSubmit.setTextColor(Color.parseColor("#00FF66"))
                     btnCancel.setTextColor(Color.parseColor("#FF3344"))
+                    btnMic?.setColorFilter(Color.parseColor("#00FF66"))
                 }
             }
 
