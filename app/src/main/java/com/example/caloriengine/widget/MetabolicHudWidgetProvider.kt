@@ -115,6 +115,14 @@ class MetabolicHudWidgetProvider : AppWidgetProvider() {
                     secondaryColor = Color.parseColor("#93C5FD")
                     buttonTextColor = Color.parseColor("#FFFFFF")
                 }
+                "GLASS" -> {
+                    views.setInt(R.id.hud_widget_root, "setBackgroundResource", R.drawable.widget_bg_glassmorphic)
+                    views.setInt(R.id.hud_quick_log_btn, "setBackgroundResource", R.drawable.widget_btn_bg_glassmorphic)
+                    views.setInt(R.id.hud_open_app_btn, "setBackgroundResource", R.drawable.widget_btn_bg_glassmorphic)
+                    primaryColor = Color.parseColor("#F2F2F2")
+                    secondaryColor = Color.parseColor("#9CA3AF")
+                    buttonTextColor = Color.parseColor("#F2F2F2")
+                }
                 else -> {
                     views.setInt(R.id.hud_widget_root, "setBackgroundResource", R.drawable.widget_bg)
                     views.setInt(R.id.hud_quick_log_btn, "setBackgroundResource", R.drawable.widget_btn_bg)

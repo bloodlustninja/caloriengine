@@ -73,6 +73,13 @@ class QuickAddWidgetProvider : AppWidgetProvider() {
                     views.setTextColor(R.id.widget_quick_sub, Color.parseColor("#93C5FD"))
                     views.setTextColor(R.id.widget_open_app_btn, Color.parseColor("#FFFFFF"))
                 }
+                "GLASS" -> {
+                    views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_glassmorphic)
+                    views.setInt(R.id.widget_open_app_btn, "setBackgroundResource", R.drawable.widget_btn_bg_glassmorphic)
+                    views.setTextColor(R.id.widget_meal_tag, Color.parseColor("#F2F2F2"))
+                    views.setTextColor(R.id.widget_quick_sub, Color.parseColor("#9CA3AF"))
+                    views.setTextColor(R.id.widget_open_app_btn, Color.parseColor("#F2F2F2"))
+                }
                 else -> {
                     views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg)
                     views.setInt(R.id.widget_open_app_btn, "setBackgroundResource", R.drawable.widget_btn_bg)
@@ -89,10 +96,10 @@ class QuickAddWidgetProvider : AppWidgetProvider() {
             val totalMins = hour * 60 + minute
 
             val (mealTag, mealExtra) = when {
-                totalMins in (5 * 60)..(11 * 60 + 29) -> "[ BREAKFAST // AUTO ]" to "BREAKFAST"
-                totalMins in (11 * 60 + 30)..(15 * 60 + 59) -> "[ LUNCH // AUTO ]" to "LUNCH"
-                totalMins in (16 * 60)..(19 * 60 + 29) -> "[ SNACKS // AUTO ]" to "SNACKS"
-                else -> "[ DINNER // AUTO ]" to "DINNER"
+                totalMins in (5 * 60)..(11 * 60 + 29) -> "BREAKFAST" to "BREAKFAST"
+                totalMins in (11 * 60 + 30)..(15 * 60 + 59) -> "LUNCH" to "LUNCH"
+                totalMins in (16 * 60)..(19 * 60 + 29) -> "SNACKS" to "SNACKS"
+                else -> "DINNER" to "DINNER"
             }
 
             views.setTextViewText(R.id.widget_meal_tag, mealTag)
