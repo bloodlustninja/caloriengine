@@ -92,6 +92,11 @@
             overflow-x: hidden;
             position: relative;
             transition: background-color 0.15s ease, color 0.15s ease;
+            scrollbar-width: none;
+        }
+
+        html::-webkit-scrollbar, body::-webkit-scrollbar {
+            display: none;
         }
 
         body.theme-beige {
@@ -130,6 +135,7 @@
             background: linear-gradient(145deg, rgba(20, 24, 34, 0.36) 0%, rgba(8, 10, 14, 0.22) 100%);
             border: 1px solid rgba(255, 255, 255, 0.20);
             border-radius: 14px;
+            overflow: hidden;
             clip-path: none;
             -webkit-backdrop-filter: blur(8px) saturate(150%);
             backdrop-filter: blur(8px) saturate(150%);
@@ -649,18 +655,25 @@
         }
 
         .macro-item {
-            background: rgba(0,0,0,0.4);
-            border: 1px solid var(--border-bright);
-            padding: 6px;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 7px 6px;
             display: flex;
             flex-direction: column;
             gap: 6px;
         }
 
+        body.theme-beige .macro-item {
+            border-radius: 2px;
+        }
+
         .macro-header {
             display: flex;
             justify-content: space-between;
-            font-size: 0.58rem;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.54rem;
             color: var(--primary);
             font-weight: bold;
         }
@@ -971,9 +984,58 @@
             max-width: 450px;
             background: var(--bg);
             border: 1px solid var(--primary);
-            padding: 1.8rem;
+            padding: 1.5rem;
             box-shadow: 0 0 35px var(--glow);
             position: relative;
+        }
+
+        body.theme-glass .terminal-dialog {
+            background: rgba(14, 17, 24, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            border-radius: 14px;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72);
+        }
+
+        body.theme-purple .terminal-dialog {
+            background: rgba(17, 24, 39, 0.95);
+            border: 2px solid #f4d3ee;
+            border-radius: 12px;
+        }
+
+        body.theme-beige .terminal-dialog {
+            background: #E2DDD5;
+            border: 2px solid #1A1A1A;
+            border-radius: 2px;
+            color: #1A1A1A;
+            box-shadow: 4px 4px 0px #1A1A1A;
+        }
+
+        .custom-checkbox {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+            border-radius: 3px;
+            border: 1px solid var(--border-bright);
+            background: var(--surface-alt);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .custom-checkbox.checked {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: var(--bg);
+        }
+
+        body.theme-beige .custom-checkbox.checked {
+            background: #00A36C;
+            border-color: #1A1A1A;
+            color: #FFFFFF;
         }
 
         .prompt { font-size: 0.82rem; margin-bottom: 1rem; letter-spacing: 1px; }

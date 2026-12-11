@@ -676,6 +676,44 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
             );
         };
 
+
+        const IconFlame = () => (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
+                <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+            </svg>
+        );
+        const IconBolt = () => (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+            </svg>
+        );
+        const IconSliders = () => (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
+                <line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" />
+                <line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" />
+                <line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" />
+            </svg>
+        );
+        const IconSave = () => (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" />
+            </svg>
+        );
+        const IconMic = () => (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="23" /><line x1="8" y1="23" x2="16" y2="23" />
+            </svg>
+        );
+        const IconCheck = () => (
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+            </svg>
+        );
+
         function App() {
             const [stats, setStats] = useState(() => {
                 try {
@@ -1550,7 +1588,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                                         />
                                     ) : (
-                                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.1rem' }}>🔥</div>
+                                        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--warning)' }}><IconFlame /></div>
                                     )}
                                 </div>
                                 <div
@@ -1587,7 +1625,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                         <>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.54rem', marginBottom: '6px', padding: '0 2px' }}>
                                                 <span style={{ color: weeklyStreak > 0 ? 'var(--warning)' : 'var(--primary-dim)', fontWeight: 'bold' }}>
-                                                    {weeklyStreak > 0 ? `🔥 ${weeklyStreak} WK STREAK` : '⚡ 7-DAY SPLIT'}
+                                                    {weeklyStreak > 0 ? <><IconFlame />{weeklyStreak} WK STREAK</> : <><IconBolt />7-DAY SPLIT</>}
                                                 </span>
                                                 <span style={{ color: 'var(--primary-dim)' }}>
                                                     THIS WEEK: {weekDoneCount}/{plannedCount}
@@ -1616,7 +1654,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                             onClick={() => { setSelectedDayIdx(idx); setSplitPickerDay(idx); }}
                                                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { setSelectedDayIdx(idx); setSplitPickerDay(idx); } }}>
                                                             <div className="day-lbl">{day}{isToday ? '*' : ''}</div>
-                                                            <div className="tag-lbl" style={{ fontSize: splitTag.length > 5 ? '0.44rem' : undefined }}>{splitTag.slice(0, 7)}</div>
+                                                            <div className="tag-lbl" style={{ fontSize: splitTag.length > 5 ? '0.44rem' : undefined }}>{splitTag === 'ARMS & ABS' ? 'ARMS' : splitTag.slice(0, 6)}</div>
                                                             <div className={`split-dot ${dotClass}`} title={splitTag === 'REST' ? 'Rest' : isDayDone ? 'Executed' : 'Scheduled'} />
                                                         </div>
                                                     );
@@ -1902,22 +1940,26 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                 >
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                                         {!isEditRoutine && (
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={isDone}
-                                                                onChange={() => toggleExerciseCheck(ex.id)}
-                                                                style={{ accentColor: 'var(--primary)', cursor: 'pointer' }}
-                                                            />
+                                                            <div
+                                                                role="checkbox"
+                                                                aria-checked={isDone}
+                                                                tabIndex={0}
+                                                                className={`custom-checkbox ${isDone ? 'checked' : ''}`}
+                                                                onClick={() => toggleExerciseCheck(ex.id)}
+                                                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleExerciseCheck(ex.id); }}
+                                                            >
+                                                                {isDone && <IconCheck />}
+                                                            </div>
                                                         )}
                                                         <div
                                                             style={{ flex: 1, cursor: isEditRoutine ? 'default' : 'pointer' }}
                                                             onClick={() => { if (!isEditRoutine) toggleExerciseCheck(ex.id); }}
                                                         >
-                                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                                                                <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: isDone ? 'var(--primary-dim)' : 'var(--primary)' }}>
+                                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                                                <span style={{ fontSize: '0.72rem', fontWeight: 'bold', color: isDone ? 'var(--primary-dim)' : 'var(--primary)', textDecoration: isDone ? 'line-through' : 'none', lineHeight: 1.25 }}>
                                                                     {ex.name}
                                                                 </span>
-                                                                <span style={{ fontSize: '0.52rem', color: 'var(--primary-dim)', border: '1px solid var(--border)', padding: '1px 5px', borderRadius: '3px' }}>
+                                                                <span style={{ fontSize: '0.5rem', color: 'var(--primary-dim)', opacity: 0.85 }}>
                                                                     {ex.setsReps}
                                                                 </span>
                                                             </div>
@@ -1946,7 +1988,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                                                     setPrRepsInput(pr ? String(pr.reps) : '');
                                                                 }}
                                                             >
-                                                                {isFlashing ? '⚡ PR!' : pr ? `${pr.weight}×${pr.reps}` : '+ PR'}
+                                                                {isFlashing ? 'PR!' : pr ? `${pr.weight}×${pr.reps}` : '+ PR'}
                                                             </button>
                                                         )}
                                                     </div>
@@ -2032,9 +2074,9 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                 </div>
 
                                 <div className="macro-telemetry">
-                                    <div className="macro-item"><div className="macro-header"><span>PROTEIN</span><span>{proteinEst}/140G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (proteinEst / 140) * 100)}%` }}></div></div></div>
-                                    <div className="macro-item"><div className="macro-header"><span>CARBS</span><span>{carbsEst}/220G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (carbsEst / 220) * 100)}%` }}></div></div></div>
-                                    <div className="macro-item"><div className="macro-header"><span>FATS</span><span>{fatEst}/60G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (fatEst / 60) * 100)}%` }}></div></div></div>
+                                    <div className="macro-item"><div className="macro-header"><span>PROT</span><span>{proteinEst}/140G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (proteinEst / 140) * 100)}%` }}></div></div></div>
+                                    <div className="macro-item"><div className="macro-header"><span>CARB</span><span>{carbsEst}/220G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (carbsEst / 220) * 100)}%` }}></div></div></div>
+                                    <div className="macro-item"><div className="macro-header"><span>FAT</span><span>{fatEst}/60G</span></div><div className="macro-bar"><div className="macro-fill" style={{ width: `${Math.min(100, (fatEst / 60) * 100)}%` }}></div></div></div>
                                 </div>
 
                                 <div style={{ marginTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
@@ -2137,8 +2179,8 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                             {(activities.length === 0 && !isProtocolExecuted) ? (
                                 <div className="quiet-strip" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap', padding: '6px 4px 12px', marginBottom: '12px' }}>
                                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                                        <div className="activity-theme-trigger" onClick={() => setShowThemeModal(true)}>⚙️ THEME</div>
-                                        <div className="activity-theme-trigger" onClick={() => {
+                                        <button type="button" className="terminal-button" style={{ padding: '6px 10px', fontSize: '0.56rem', display: 'inline-flex', alignItems: 'center' }} onClick={() => setShowThemeModal(true)}><IconSliders />THEME</button>
+                                        <button type="button" className="terminal-button" style={{ padding: '6px 10px', fontSize: '0.56rem', display: 'inline-flex', alignItems: 'center' }} onClick={() => {
                                             const dump = {};
                                             for (let i = 0; i < localStorage.length; i++) {
                                                 const k = localStorage.key(i);
@@ -2147,7 +2189,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                             setBackupText(JSON.stringify(dump, null, 2));
                                             setBackupMsg('');
                                             setShowBackupModal(true);
-                                        }}>💾 BACKUP</div>
+                                        }}><IconSave />BACKUP</button>
                                     </div>
                                     <TerminalButton
                                         label="[ + LOG_ACTIVITY ]"
@@ -2187,10 +2229,10 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                 </div>
                                 <div className="unit-actions" style={{ marginTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                                     <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                                        <div className="activity-theme-trigger" onClick={() => setShowThemeModal(true)}>
-                                            ⚙️ THEME
-                                        </div>
-                                        <div className="activity-theme-trigger" onClick={() => {
+                                        <button type="button" className="terminal-button" style={{ padding: '6px 10px', fontSize: '0.56rem', display: 'inline-flex', alignItems: 'center' }} onClick={() => setShowThemeModal(true)}>
+                                            <IconSliders />THEME
+                                        </button>
+                                        <button type="button" className="terminal-button" style={{ padding: '6px 10px', fontSize: '0.56rem', display: 'inline-flex', alignItems: 'center' }} onClick={() => {
                                             const dump = {};
                                             for (let i = 0; i < localStorage.length; i++) {
                                                 const k = localStorage.key(i);
@@ -2200,8 +2242,8 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                             setBackupMsg('');
                                             setShowBackupModal(true);
                                         }}>
-                                            💾 BACKUP
-                                        </div>
+                                            <IconSave />BACKUP
+                                        </button>
                                     </div>
                                     <TerminalButton
                                         label="[ + LOG_ACTIVITY ]"
@@ -2329,10 +2371,10 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                     <>
                                     {(showAllHistory ? historyLogs : historyLogs.slice(0, 6)).map((log, idx) => (
                                         <div key={idx} style={{
-                                            border: '1px solid var(--border-bright)',
+                                            border: '1px solid var(--border)',
                                             padding: '10px',
                                             marginBottom: idx === historyLogs.length - 1 ? 0 : '10px',
-                                            background: 'rgba(0,0,0,0.3)',
+                                            background: 'var(--surface-alt)',
                                             borderRadius: '4px'
                                         }}>
                                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', fontWeight: 'bold', marginBottom: '6px' }}>
@@ -2603,7 +2645,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                             dialogMode === 'METRIC_AGE' ? "E.G. 26" :
                                             dialogMode === 'METRIC_GEN' ? "E.G. M" :
                                             dialogMode === 'ACTIVITY' ? "E.G. 1HR GYM OR 30MIN RUN" :
-                                            "E.G. 50G OATS, 2 EGGS"
+                                            "50G OATS, 2 EGGS"
                                         }
                                     />
                                     {(dialogMode === 'FOOD' || dialogMode === 'ACTIVITY') && (
@@ -2614,7 +2656,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                             onClick={triggerVoiceInput}
                                             title="Voice-to-Log"
                                         >
-                                            {isListening ? '🎙️...' : '🎙️'}
+                                            {isListening ? '...' : <IconMic />}
                                         </button>
                                     )}
                                 </div>
@@ -2724,7 +2766,7 @@ console.log("CYBER_SYSTEM: INITIALIZING...");
                                 </div>
                                 <div className="dialog-actions">
                                     <TerminalButton label="ABORT" onClick={() => setPrModalEx(null)} />
-                                    <TerminalButton label="[ ⚡ SAVE PR ]" onClick={handleSavePr} />
+                                    <TerminalButton label="[ SAVE PR ]" onClick={handleSavePr} />
                                 </div>
                             </div>
                         </div>
