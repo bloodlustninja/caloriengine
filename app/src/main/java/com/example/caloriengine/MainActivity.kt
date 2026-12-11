@@ -21,6 +21,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.example.caloriengine.protocol.data.ProtocolBufferDatabase
@@ -225,6 +226,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         webView.loadUrl("file:///android_asset/index.html")
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(webView)
         val initialTheme = getSharedPreferences("cyber_storage", Context.MODE_PRIVATE)
             .getString("cyber_theme", "GREEN") ?: "GREEN"
