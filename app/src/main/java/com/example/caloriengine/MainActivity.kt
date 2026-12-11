@@ -221,7 +221,9 @@ class MainActivity : AppCompatActivity() {
         syncSystemBarsForTheme(initialTheme)
         ViewCompat.setOnApplyWindowInsetsListener(webView) { view, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.setPadding(sysBars.left, sysBars.top, sysBars.right, sysBars.bottom)
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val bottomInset = maxOf(sysBars.bottom, ime.bottom)
+            view.setPadding(sysBars.left, sysBars.top, sysBars.right, bottomInset)
             insets
         }
 
